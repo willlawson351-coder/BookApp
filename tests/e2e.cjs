@@ -187,7 +187,7 @@ function check(cond, msg) {
   const wager = page.locator('.spine', { hasText: 'The Wager' });
   if ((await wager.getAttribute('aria-pressed')) !== 'true') await wager.click();
   await page.getByRole('button', { name: 'Details' }).click();
-  check(await sheet.locator('.book-cover').count() === 1, 'book details show a cover');
+  check(await sheet.locator('.book-cover').waitFor({ timeout: 3000 }).then(() => true, () => false), 'book details show a cover');
   await sheet.getByRole('button', { name: 'Delete' }).click();
   await sheet.getByRole('button', { name: 'Delete book' }).click();
   await page.waitForTimeout(250);

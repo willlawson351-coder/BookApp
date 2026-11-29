@@ -37,7 +37,7 @@ export function render(ctx) {
   let html = `
   <header class="head">
     <div class="label">Goals · ${active} active</div>
-    <h1 class="h1">${esc(focus.name)}</h1>
+    <h1 class="h1">${esc(keepDates(focus.name))}</h1>
     <div class="sub">${esc(subBooks || 'No books yet')} · ${esc(fmtShortYear(focus.start, y))} to ${esc(fmtShortYear(focus.end, y))}</div>
   </header>`;
 
@@ -66,9 +66,9 @@ export function render(ctx) {
       <div style="position:absolute;left:24px;right:24px;top:26px;height:1px;background:var(--ink)"></div>
       <div style="position:absolute;left:24px;top:24px;height:5px;width:calc((100% - 48px) * ${(p.donePct / 100).toFixed(4)});background:var(--green)"></div>
       ${showShould ? `<div style="position:absolute;top:16px;width:2px;height:22px;background:var(--rust);left:calc(24px + (100% - 48px) * ${(p.expectedPct / 100).toFixed(4)})"></div>
-      <div class="hint" style="position:absolute;top:-4px;left:calc(24px + (100% - 48px) * ${(p.expectedPct / 100).toFixed(4)});transform:translateX(-50%);white-space:nowrap;color:var(--rust)">should be here</div>` : ''}
+      <div class="hint" style="position:absolute;top:-4px;left:calc(24px + (100% - 48px) * ${(p.expectedPct / 100).toFixed(4)});transform:translateX(${edgeShift(p.expectedPct, 30)});white-space:nowrap;color:var(--rust)">should be here</div>` : ''}
       ${p.donePct > 16 || p.state === 'upcoming' ? `<div class="hint" style="position:absolute;top:38px;left:24px">${esc(fmtShort(focus.start))}</div>` : ''}
-      ${p.state === 'upcoming' ? '' : `<div class="hint" style="position:absolute;top:38px;left:calc(24px + (100% - 48px) * ${(p.donePct / 100).toFixed(4)});transform:translateX(${p.donePct < 8 ? '0' : '-50%'});color:var(--green)">you</div>`}
+      ${p.state === 'upcoming' ? '' : `<div class="hint" style="position:absolute;top:38px;left:calc(24px + (100% - 48px) * ${(p.donePct / 100).toFixed(4)});transform:translateX(${edgeShift(p.donePct, 8)});color:var(--green)">you</div>`}
       <div class="hint" style="position:absolute;top:38px;right:24px">${esc(fmtShort(focus.end))}</div>
     </div>`;
   }
@@ -93,10 +93,22 @@ export function render(ctx) {
     else s = `${q.state === 'level' ? 'on plan' : `${num(Math.abs(Math.round(q.delta)))} ${q.state}`} · ${num(Math.ceil(q.needed))} a day to ${fmtShort(g.end)}`;
     html += `<a href="#/goals/${encodeURIComponent(g.id)}" style="display:flex;gap:14px;align-items:flex-end;padding:12px 24px 0 24px;text-decoration:none;color:inherit">
       <span style="width:64px;flex-shrink:0;border-bottom:3px solid var(--plank);height:46px;display:flex;align-items:flex-end;overflow:hidden" aria-hidden="true">${mini}</span>
-      <span style="flex:1"><span class="it" style="font-size:19px;display:block">${esc(g.name)}</span><span class="muted" style="font-size:14px">${esc(s)}</span></span>
+      <span style="flex:1"><span class="it" style="font-size:19px;display:block">${esc(keepDates(g.name))}</span><span class="muted" style="font-size:14px">${esc(s)}</span></span>
     </a>`;
   }
   return html;
+}
+
+/** Centre a label on its mark, but keep it on screen near either end of the line. */
+function edgeShift(pct, margin) {
+  if (pct < margin) return '0';
+  if (pct > 100 - margin) return '-100%';
+  return '-50%';
+}
+
+/** Keep "1 Feb" together in goal names typed or saved before dates were unbreakable. */
+function keepDates(text) {
+  return String(text).replace(/(\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)/g, '$1\u00a0$2');
 }
 
 function spineColor(lib, b) {

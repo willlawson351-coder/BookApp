@@ -21,9 +21,9 @@ test('weekday, week and month boundaries', () => {
 });
 
 test('formatting and validation', () => {
-  assert.equal(d.fmtLong('2026-11-29'), 'Sunday 29 November');
-  assert.equal(d.fmtShort('2026-01-05'), '5 Jan');
-  assert.equal(d.fmtShortYear('2025-01-05', 2026), '5 Jan 2025');
+  assert.equal(d.fmtLong('2026-11-29'), 'Sunday 29\u00a0November');
+  assert.equal(d.fmtShort('2026-01-05'), '5\u00a0Jan');
+  assert.equal(d.fmtShortYear('2025-01-05', 2026), '5\u00a0Jan\u00a02025');
   assert.ok(d.isValidDate('2026-02-28'));
   assert.ok(!d.isValidDate('2026-02-30'));
   assert.ok(!d.isValidDate('29/11/2026'));
