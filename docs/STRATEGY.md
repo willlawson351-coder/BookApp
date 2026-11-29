@@ -4,7 +4,7 @@
 > when a decision changes. Section numbers are referenced from commits and code comments
 > (e.g. "see STRATEGY §5.2").
 
-**Status:** Draft v0.7 — 29 Nov 2026 · no app code yet · comparing layout concepts in mock-ups v4 (§8.3)
+**Status:** Draft v0.8 — 29 Nov 2026 · no app code yet · Shelf world chosen; picking a Today design (§8.4)
 
 ---
 
@@ -249,6 +249,25 @@ A sage-green band sits at the top of each screen, on a pale sage background, wit
 
 Exact colours are to be confirmed against contrast checks during the build.
 
+### 8.4 Decision: the Shelf world (29 Nov 2026)
+**Kept:** *The Shelf*. The **Library** opens onto books standing on oak shelves, read left to right
+(finished → reading → list), and **the List is the pile** (books lying flat, top = next,
+thickness = pages, drag to reorder). Both were described as "a big leap forward".
+
+**Direction:** frame the whole app in this world (at least Today and Library): a warm wall
+`#EAE0CD`, oak planks `#8A6240`/`#5E4029`, spines in forest `#2F4A36`, oak `#6B4A32`, slate green
+`#3E5654`, moss `#5C7A4A`, rust `#8E3F22`, ochre `#B9822F`, plum `#5A3A3A` and cream `#D9CCB1`. Ink is
+`#2A2119` and muted text `#76695A`. Type is Times New Roman with italics, small-caps section names, and
+nav as small-caps words. No panels, tiles or coloured header bands. Each screen must read as **one
+coherent whole** that fits the phone screen.
+
+**Today: five options under review (mock-ups v5),** all in the shelf world:
+A *The desk* (reading books standing on the shelf + next three from the list) ·
+B *The bookmark* (one tall spine, a ribbon that runs to thirty pages) ·
+C *The month on a shelf* (each day a volume, height = pages, dashed line = target) ·
+D *The week on a shelf* (seven labelled volumes) ·
+E *The open book* (today and November printed on the open pages of the current book).
+
 ### 8.3 Layout concepts (mock-ups v4): leaving the panel frame
 **Feedback (29 Nov 2026):** the panels and the frame borrowed from the yacht app (coloured header
 band, a card overlapping it, a grid of number tiles) are the problem, not only the colours. v4
@@ -303,7 +322,7 @@ Each milestone is committed and pushed separately, and this doc is updated as de
 | M | Scope | Done when |
 |---|---|---|
 | **M0** | This strategy doc | Agreed (open questions answered) |
-| **M0.5** | Mock-ups (§8.1–8.3) | v4: three layout concepts (Book Page, Shelf, Journal) under review |
+| **M0.5** | Mock-ups (§8.1–8.4) | Shelf world chosen for Library and List; v5: five Today options under review |
 | **M1** | Skeleton: PWA shell, tabs, design system (fonts, colours, tiles, toggles), local storage, export/import | Installs to home screen; empty states look right on a phone |
 | **M2** | Books: add/edit/delete, statuses, look-up, ordered Up next with drag + forecasts, log pages, finish flow | Can run a real reading list end to end |
 | **M3** | Pace: daily target, Today tab, ahead/behind, streak | Numbers match §5 unit tests |
