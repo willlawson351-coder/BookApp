@@ -4,7 +4,7 @@
 > when a decision changes. Section numbers are referenced from commits and code comments
 > (e.g. "see STRATEGY §5.2").
 
-**Status:** Draft v0.5 — 29 Nov 2026 · no app code yet · palette chosen; full clickable mock-up v2 under review (§8.1)
+**Status:** Draft v0.6 — 29 Nov 2026 · no app code yet · exploring warm directions in mock-ups v3 (§8.2)
 
 ---
 
@@ -34,8 +34,8 @@ forecasts are all computed in pages.
 | # | Feature | What it does |
 |---|---------|--------------|
 | F1 | **Book records** | Title, author, **pages** (prominent on every card), genre **tags** (several per book), status, dates started/finished, current page, rating, notes, cover. |
-| F2 | **Statuses** | *Up next* (the reading list) → *Reading* → *Finished*. Also *Abandoned* (kept for stats, excluded from goals). |
-| F3 | **Ordered reading list** | "Up next" is an explicit order. Reorder by drag handle (touch-friendly), plus "Move to top" / "Move to bottom" actions. Each row shows pages, a running page total, and an **estimated finish date** at your daily target (§5.4). |
+| F2 | **Statuses** | *List* (books to read) → *Reading* → *Finished*. Also *Abandoned* (kept for stats, excluded from goals). |
+| F3 | **Ordered reading list** | The List is an explicit order. Reorder by **dragging a grip handle**, with no arrow buttons on the rows. "Move to top" / "Move to bottom" live in the book's detail sheet. Each row shows pages, a running page total, and an **estimated finish date** at your daily target (§5.4). |
 | F4 | **Log reading** | From a book: "I'm now on page ___" or "+ ___ pages", for today by default (date can be changed for catch-up). Finishing a book logs the remaining pages and asks for a rating. |
 | F5 | **Pages-per-day tracker** | A daily page target: one number for every day, plus **per-day overrides** (e.g. 60 on a train day, 0 on Christmas Day). Home shows today's pages vs target, the streak, and month-to-date **ahead/behind** (§5.1). |
 | F6 | **Goals** | Pick books + a date range ("Jan 1–31"). The app shows total pages, **pages/day needed**, **a book every N days**, and live **ahead/behind** plus a projected finish date (§5.2). |
@@ -62,7 +62,7 @@ Bottom tab bar with five tabs. On a wide screen the same tabs move to a top bar,
 | Tab | Contents |
 |-----|----------|
 | **Today** | Today's pages vs target (big serif number) · streak · "This month" pace card (ahead/behind) · active goals with their ahead/behind · currently-reading cards with progress bars and a **Log** button |
-| **Books** | Segmented toggle: *Reading* / *Up next* / *Finished*. Up next is the draggable ordered list with forecasts. Finished is sorted by finish date. **+ Add book** button. |
+| **Library** | Segmented toggle, left to right: *Finished* / *Reading* / *List*. The List is the drag-to-reorder ordered list with forecasts. Finished is sorted by finish date. **+ Add book** button. |
 | **Goals** | Active, upcoming and past goals. Create a goal: name, date presets (this month / next month / custom), tick books from Reading + Up next (in list order), with a live preview of pages/day needed. |
 | **Stats** | Period toggle in one row at the top · stat-tile grid · charts (§6) |
 | **Me** | Account (sign in/out, sync status) · settings (daily page target, week start) · export/import |
@@ -213,7 +213,11 @@ security and easy to lose).
 ## 8. Design direction
 
 Based on the reference screenshot (the charter-tracking app), **minus the dark navy band**.
-**Chosen palette: Sage (option A), a shade darker** (picked 29 Nov 2026 from three light greens).
+> **Superseded 29 Nov 2026:** Sage felt "a bit off" and "a little plasticky". We're now exploring
+> **darker, warmer, autumnal directions (oak, forest, brass)**; see §8.2. The Sage tokens below are
+> kept for reference only.
+
+**Previously chosen palette: Sage (option A), a shade darker** (picked 29 Nov 2026 from three light greens).
 A sage-green band sits at the top of each screen, on a pale sage background, with deep-green accents.
 
 | Token | Value | Used for |
@@ -245,6 +249,20 @@ A sage-green band sits at the top of each screen, on a pale sage background, wit
 
 Exact colours are to be confirmed against contrast checks during the build.
 
+### 8.2 Warm directions (mock-ups v3)
+Research into reading apps and current palettes found that the best-regarded reading apps (e.g. Literal)
+look clean but personal. Warm palettes pair deep pine/forest or espresso with cream, moss and ochre,
+on paper-like off-white surfaces with one deep accent, no gradients, and subtle grain for a material feel.
+
+To stop it looking plasticky: paper grain overlay, sharp 2–3px corners, **no drop shadows**,
+hairline rules, cream "paper" surfaces instead of pure white, and Times New Roman (with italics).
+
+| Option | Header band | Page | Accent | Feel |
+|---|---|---|---|---|
+| **A Woodland** | Forest green `#2E4433` | Cream `#F4EEE2` | Forest `#3D5C42` + ochre `#D49B42` | Walk in autumn woods |
+| **B Oak & Parchment** | Dark oak `#4A3326` | Parchment `#EFE6D6` | Moss `#4E6B3D` + amber `#C98B3C` | Old library desk |
+| **C Reading Room** (dark) | Near-black green `#101611` | Deep green `#18201B` | Brass `#C9973F` | Library at night |
+
 ### 8.1 Mock-ups
 Before any app code: static, phone-sized mock-ups of the key screens (Today, Books/Up next,
 Goal detail, Stats) filled with realistic sample data, shown in **2–3 light-green palette
@@ -268,7 +286,7 @@ Each milestone is committed and pushed separately, and this doc is updated as de
 | M | Scope | Done when |
 |---|---|---|
 | **M0** | This strategy doc | Agreed (open questions answered) |
-| **M0.5** | Mock-ups (§8.1): key screens in light-green palette variants | ✅ Palette chosen (Sage, darker); v2 full clickable prototype under review |
+| **M0.5** | Mock-ups (§8.1–8.2) | v3: three warm directions, fully clickable, under review |
 | **M1** | Skeleton: PWA shell, tabs, design system (fonts, colours, tiles, toggles), local storage, export/import | Installs to home screen; empty states look right on a phone |
 | **M2** | Books: add/edit/delete, statuses, look-up, ordered Up next with drag + forecasts, log pages, finish flow | Can run a real reading list end to end |
 | **M3** | Pace: daily target, Today tab, ahead/behind, streak | Numbers match §5 unit tests |
