@@ -4,7 +4,7 @@
 > when a decision changes. Section numbers are referenced from commits and code comments
 > (e.g. "see STRATEGY §5.2").
 
-**Status:** Draft v0.2 — 29 Nov 2026 · nothing built yet · next step: answer §10, then mock-ups (§8.1)
+**Status:** v1.1 — 29 Nov 2026 · **the app is built** (see README) · design in §8.4–8.7 · milestones in §9
 
 ---
 
@@ -33,16 +33,16 @@ forecasts are all computed in pages.
 
 | # | Feature | What it does |
 |---|---------|--------------|
-| F1 | **Book records** | Title, author, **pages** (prominent on every card), genre, status, dates started/finished, current page, rating, notes, cover. |
-| F2 | **Statuses** | *Up next* (the reading list) → *Reading* → *Finished*. Also *Abandoned* (kept for stats, excluded from goals). |
-| F3 | **Ordered reading list** | "Up next" is an explicit order. Reorder by drag handle (touch-friendly), plus "Move to top" / "Move to bottom" actions. Each row shows pages, a running page total, and an **estimated finish date** at your daily target (§5.4). |
+| F1 | **Book records** | Title, author, **pages** (prominent on every card), genre **tags** (several per book), status, dates started/finished, current page, rating, notes, cover. |
+| F2 | **Statuses** | *List* (books to read) → *Reading* → *Finished*. Also *Abandoned* (kept for stats, excluded from goals). |
+| F3 | **Ordered reading list** | The List is an explicit order. Reorder by **dragging a grip handle**, with no arrow buttons on the rows. "Move to top" / "Move to bottom" live in the book's detail sheet. Each row shows pages, a running page total, and an **estimated finish date** at your daily target (§5.4). |
 | F4 | **Log reading** | From a book: "I'm now on page ___" or "+ ___ pages", for today by default (date can be changed for catch-up). Finishing a book logs the remaining pages and asks for a rating. |
-| F5 | **Pages-per-day tracker** | A daily page target (setting). Home shows today's pages vs target, the streak, and month-to-date **ahead/behind** (§5.1). |
+| F5 | **Pages-per-day tracker** | A daily page target: one number for every day, plus **per-day overrides** (e.g. 60 on a train day, 0 on Christmas Day). Home shows today's pages vs target, the streak, and month-to-date **ahead/behind** (§5.1). |
 | F6 | **Goals** | Pick books + a date range ("Jan 1–31"). The app shows total pages, **pages/day needed**, **a book every N days**, and live **ahead/behind** plus a projected finish date (§5.2). |
 | F7 | **Analytics** | Period toggle (Last 30 days / This year / All time / a specific year). Stat tiles + charts: by genre, pages per day, books per month, weekday pattern (§6). |
 | F8 | **Basic account & sync** | Email + password sign-in so the same library opens on any device. Works fully offline/without an account; sync is optional (§7.3). |
 | F9 | **Backup** | Export/import the whole library as a JSON file. Doesn't depend on the account working. |
-| F10 | **Look up a book** | Search by title or ISBN (Open Library, free, no key) to fill author, page count and cover. Genre stays manual (Open Library's subjects are too noisy). |
+| F10 | **Look up a book** | Search by title or ISBN (Open Library, free, no key) to fill author, page count and cover. Open Library's subjects are mapped to **suggested tags**, which you accept or ignore; you can always add your own tags. |
 | F11 | **Add past reads** | Add a book you've already finished with start/finish dates; its pages are spread across those days so pages-per-day stats aren't distorted (§5.5). |
 
 ### 2.2 Later (version 2+ candidates)
@@ -62,7 +62,7 @@ Bottom tab bar with five tabs. On a wide screen the same tabs move to a top bar,
 | Tab | Contents |
 |-----|----------|
 | **Today** | Today's pages vs target (big serif number) · streak · "This month" pace card (ahead/behind) · active goals with their ahead/behind · currently-reading cards with progress bars and a **Log** button |
-| **Books** | Segmented toggle: *Reading* / *Up next* / *Finished*. Up next is the draggable ordered list with forecasts. Finished is sorted by finish date. **+ Add book** button. |
+| **Library** | Segmented toggle, left to right: *Finished* / *Reading* / *List*. The List is the drag-to-reorder ordered list with forecasts. Finished is sorted by finish date. **+ Add book** button. |
 | **Goals** | Active, upcoming and past goals. Create a goal: name, date presets (this month / next month / custom), tick books from Reading + Up next (in list order), with a live preview of pages/day needed. |
 | **Stats** | Period toggle in one row at the top · stat-tile grid · charts (§6) |
 | **Me** | Account (sign in/out, sync status) · settings (daily page target, week start) · export/import |
@@ -77,13 +77,14 @@ The library is one JSON document, stored on the device and (if signed in) synced
 
 ```text
 Library
-  books[]      { id, title, author, pages, genre, status, currentPage,
+  books[]      { id, title, author, pages, tags[], status, currentPage,
                  addedAt, startedAt, finishedAt, rating (0–5, halves?), notes,
                  coverUrl, isbn, updatedAt }
   upNextOrder  [bookId, …]           // the ordered reading list
   log[]        { id, date (YYYY-MM-DD), bookId, pages, updatedAt }
   goals[]      { id, name, start, end, bookIds[], updatedAt }
-  settings     { dailyTarget, weekStartsOn, updatedAt }
+  settings     { dailyTarget, targetOverrides { [date]: pages },
+                 weekStartsOn, updatedAt }
   deleted      { [id]: deletedAt }   // tombstones, so deletions sync
 ```
 
@@ -103,7 +104,8 @@ anything you read today puts you ahead. "Days left" includes today.
 
 ### 5.1 Daily target pace (Today tab)
 - `read` = pages logged from the 1st of the month to today
-- `expected` = `dailyTarget × completed days this month` (days before today)
+- `expected` = sum of each completed day's target this month (days before today), where a
+  day's target is its override if set, otherwise `dailyTarget`
 - `ahead/behind` = `read − expected` pages, also shown as days: `÷ dailyTarget`
 
 ### 5.2 Goal pace
@@ -140,7 +142,9 @@ Goal states: *Upcoming* (before S), *On track* (within ±½ day), *Ahead*, *Behi
 
 ### 5.4 Reading-list forecast
 Walk the list in order: currently-reading books' remaining pages first, then each Up next
-book. Keep a running total. Estimated finish of book *n* = today + running total ÷ daily target.
+book, keeping a running total. Then walk forward day by day from today, subtracting each day's
+target (overrides included), until the running total is covered. That day is book *n*'s
+estimated finish.
 
 ### 5.5 Past reads
 When a finished book is added with start and finish dates, its pages are split evenly across
@@ -159,8 +163,8 @@ avg days to finish · avg rating.
 1. **Pages by month vs target**: the reference-design treatment. A light grey track at
    the monthly target height, with a teal fill for pages actually read. The value sits above
    each bar. (For "Last 30 days" the same chart shows days instead of months.)
-2. **By genre**: horizontal bars, sorted largest first. Toggle between *books finished* and
-   *pages read*. Average rating shown beside each genre.
+2. **By genre (tag)**: horizontal bars, sorted largest first. Toggle between *books finished*
+   and *pages read*. Average rating shown beside each tag. A book with two tags counts in both.
 3. **Books finished per month**: simple columns.
 4. **Reading by weekday**: average pages for each weekday.
 
@@ -209,31 +213,174 @@ security and easy to lose).
 ## 8. Design direction
 
 Based on the reference screenshot (the charter-tracking app), **minus the dark navy band**.
-**Preferred colour direction: light green** (replacing the navy). The exact palette, and
-where the green goes (header band, background tint, accents), is settled in the
-**mock-ups stage (§8.1 / M0.5)**. The values below are placeholders until then.
+> **Superseded 29 Nov 2026:** Sage felt "a bit off" and "a little plasticky". We're now exploring
+> **darker, warmer, autumnal directions (oak, forest, brass)**; see §8.2. The Sage tokens below are
+> kept for reference only.
+
+**Previously chosen palette: Sage (option A), a shade darker** (picked 29 Nov 2026 from three light greens).
+A sage-green band sits at the top of each screen, on a pale sage background, with deep-green accents.
+
+| Token | Value | Used for |
+|---|---|---|
+| `band` | `#C7DAC3` | Header band at the top of each screen |
+| `bg` | `#EEF3EC` | Page background |
+| `surface` | `#FFFFFF` | Cards, tiles, sheets |
+| `ink` | `#18201A` | Main text, selected toggle fill |
+| `muted` / `bandMuted` | `#55605A` / `#3D4E40` | Labels and secondary text (on page / on band) |
+| `line` | `#D9E1D6` | Hairline dividers |
+| `accent` | `#245A38` | Bars, progress, primary buttons, "ahead" |
+| `accentSoft` | `#DDE9DA` | Tags, highlighted days |
+| `track` / `bandTrack` | `#DCE4D8` / `#A9C3A5` | Grey-green tracks behind bars |
+| `warn` / `warnSoft` | `#A3421A` / `#F6E4DA` | "Behind", delete (always with words) |
 
 | Element | Treatment |
 |---|---|
-| Background | Light, with **light green** as the lead colour (header band and/or tint, decided in mock-ups); no dark navy band |
+| Background | Sage band at the top of each screen over a pale sage page (tokens above); no dark navy band |
 | Cards / tiles | White, hairline dividers between tiles, very soft shadow |
-| Headings & big numbers | Serif display face (e.g. *Newsreader* or *Fraunces*), self-hosted for offline use |
+| Headings & big numbers | **Times New Roman** (your choice). It's already installed on iPhones, Macs and Windows, so there's nothing to download; Georgia is the fallback |
 | Labels | Small uppercase sans with wide letter-spacing (e.g. "PAGES TODAY") |
 | Body | Clean sans (*Inter*) |
 | Ink | Near-black charcoal (≈ `#1C1F24`), not navy |
-| Accent | A deeper green in the same family as the light green, for bars, progress and the selected state (must stay readable on the light green) |
+| Accent | Deep green `#245A38` for bars, progress and primary buttons |
 | Tracks | Light grey (≈ `#E6E8EC`) behind progress bars and chart columns |
 | Warnings / "behind" | Rust orange text (≈ `#B4471B`), always with words, never colour alone |
 | Toggles | Rectangular outlined buttons; the selected one is filled (ink background, white text) |
-| Dark mode | Follows the phone's setting; charcoal (not navy) surfaces, same teal stepped lighter |
+| Dark mode | Follows the phone's setting; charcoal (not navy) surfaces, the same greens stepped lighter |
 
 Exact colours are to be confirmed against contrast checks during the build.
+
+### 8.7 Everything looks like books (v1.1, 29 Nov 2026)
+Feedback: "make sure everything looks like books when it needs to". Changes:
+- **Spines** are shaded to look rounded. Each book keeps one look for life: gilt lines, cloth bands, or a
+  label panel sized to its title. Wide spines carry the author's surname at the foot when the title still
+  fits whole.
+- **Flat books** (the pile, the desk, genre piles) get headbands and rounded shading.
+- **Day and month volumes** (Today, Stats, the week) are books, not bars: gilt lines at head and foot
+  when tall enough. Rhythm's day spines are shaded with a gilt line.
+- **The months, by genre** is a small pile of books per month (each genre a book lying flat, with its
+  page block).
+- **Reading year** bars are books lying along the timeline, with page edges.
+- **Goal mini shelves** use proper mini spines.
+- **Covers:** book details, the selected book in Library, and the "finished" moment all show the book's cover:
+  the real one from the look-up, or a cloth binding in the genre colour with the title stamped in a gilt frame.
+- **Bookends:** empty shelves get a pair, and the last finished shelf ends with one.
+- **Me:** the target calendar is a desk-diary page with a ribbon.
+- **Undo** after deleting a book or goal. A restored record is stamped newer than its deletion, so a delete
+  that already synced can't win.
+
+### 8.6 Built (v1.0, 29 Nov 2026)
+The real app follows §8.4–8.5, with these decisions confirmed when building:
+- **Spine colour = genre** (a book's first tag), using the validated six-colour palette from the analytics
+  canvas (`#245C92 #4E9C68 #A5452F #76509A #C2962E #A85476`). A genre keeps its colour once given one; the
+  seventh genre onwards shares a muted "other" brown.
+- **Taller = better loved** for finished books (height from the rating; unrated books stand mid-height).
+  List and reading books get a fixed natural-looking height.
+- The read part of a spine darkens under white titles and lightens under dark ones, so titles always pass
+  contrast checks.
+- **Ways into the pile:** "list ›" above the reading/list shelf, and "Reorder in the pile" on any list
+  book (arrives with that book lifted). The pile reorders by hold-and-drag (touch), drag (mouse) or arrow keys.
+- **Stats** opens on *Year in numbers* laid out as a contents page; chapters: Pace, Rhythm, Genres, The shelf,
+  Reading year. Periods: the last three years with data, plus all time where it makes sense.
+- Today's pace sentence has week / month / year words under it (month by default).
+- Muted text uses `#5F5547` on the wall for contrast; every screen and sheet passes an axe audit.
+
+### 8.5 Library v2 and the Stats direction (29 Nov 2026)
+**Library v2 (decided):**
+- **Breadth = pages**, at one scale across the app.
+- Finished books **wrap onto as many shelves as needed**, which is the workaround that keeps breadth = pages for a big year.
+- Spine **height is free**, not data (yet).
+- **Tap a spine to select it.** It lifts, a ribbon drops, and its details and actions show underneath as plain text with link-style actions, not a panel.
+- Reading books **fill up from the bottom** as you read, with the % at the foot.
+- A slim oak bookend separates reading from the list.
+- Navigation is five evenly spaced small-caps words.
+
+**Stats source:** the user's separate canvas *"BookApp: 10 reading analytics mock-ups"*, page *Bookshelf style*, has six screens:
+- *Pace*: the year as a running page total against target, a volume a month, a pace sentence.
+- *Rhythm*: the year on twelve shelves (a spine a day), weekday averages, streaks.
+- *Genres*: the pile by genre with ratings, and months by genre.
+- *Shelf*: every book finished, in order. Wider is longer and **taller is better loved**. Tap a spine for its card, plus length against days-to-finish.
+- *Reading year*: each book as a bar from start to finish, with the List continuing dashed into the future.
+- *Year in numbers*: a contents page of key figures compared with last year.
+
+To reconcile when building:
+1. One dataset (that canvas uses 34 books and a target of 40/day; these mock-ups use 23 and 30).
+2. Spine colour = genre (first tag) everywhere, with a validated categorical palette.
+3. Possibly height = rating for finished books app-wide.
+4. Long screens: Stats opens on *Year in numbers* as a contents page, and each chapter is its own page.
+
+### 8.4 Decision: the Shelf world (29 Nov 2026)
+**Kept:** *The Shelf*. The **Library** opens onto books standing on oak shelves, read left to right
+(finished → reading → list), and **the List is the pile** (books lying flat, top = next,
+thickness = pages, drag to reorder). Both were described as "a big leap forward".
+
+**Direction:** frame the whole app in this world (at least Today and Library): a warm wall
+`#EAE0CD`, oak planks `#8A6240`/`#5E4029`, spines in forest `#2F4A36`, oak `#6B4A32`, slate green
+`#3E5654`, moss `#5C7A4A`, rust `#8E3F22`, ochre `#B9822F`, plum `#5A3A3A` and cream `#D9CCB1`. Ink is
+`#2A2119` and muted text `#76695A`. Type is Times New Roman with italics, small-caps section names, and
+nav as small-caps words. No panels, tiles or coloured header bands. Each screen must read as **one
+coherent whole** that fits the phone screen.
+
+**Today: chosen C, *the month on a shelf*.** Headline "Eighteen pages, so far today, of thirty".
+Each day of the month is a volume whose height is the pages read, with a dashed line at the target; today
+fills in ochre and future days are outlines. Then a pace sentence, the current books lying flat as in the
+pile, and "Log today's pages".
+
+**Goals (v6 draft):** the active goal's books on their own shelf with a bookend and due date, a timeline
+showing "you" against "should be here", a pace sentence, and other goals as little shelves.
+**Stats (v6 draft):** period words (30 days · 2026 · all time), a headline sentence, months as volumes
+against a target line, tags as clusters of spines (count = books) with a legend, and three key numbers.
+
+The five Today options that were considered (mock-ups v5), all in the shelf world:
+A *The desk* (reading books standing on the shelf + next three from the list) ·
+B *The bookmark* (one tall spine, a ribbon that runs to thirty pages) ·
+C *The month on a shelf* (each day a volume, height = pages, dashed line = target) ·
+D *The week on a shelf* (seven labelled volumes) ·
+E *The open book* (today and November printed on the open pages of the current book).
+
+### 8.3 Layout concepts (mock-ups v4): leaving the panel frame
+**Feedback (29 Nov 2026):** the panels and the frame borrowed from the yacht app (coloured header
+band, a card overlapping it, a grid of number tiles) are the problem, not only the colours. v4
+drops that frame entirely and tries three layouts that come from books themselves:
+
+1. **The Book Page**: editorial, like a printed page. No boxes; numbers sit in sentences ("sixteen pages
+   behind"), rules and a ❦ ornament divide sections, and the nav is words in small caps. The List is a
+   table of contents with dotted leaders to page counts.
+2. **The Shelf**: the Library as spines on oak shelves, read left to right (finished → reading → list),
+   with spine width set by page count and reading books filling up as you go. The List is a pile of
+   books lying flat: top is next, thickness = pages, drag to reorder.
+3. **The Reading Journal**: dark and diary-like. Each day is a ruled entry, with a month calendar heat map
+   (ochre = more pages) and a whole-year view with thin-line monthly charts instead of bars in boxes.
+
+All three use darker greens, oak, ochre and rust. Two static screens each; the chosen one becomes the
+full clickable prototype.
+
+### 8.2 Warm directions (mock-ups v3)
+Research into reading apps and current palettes found that the best-regarded reading apps (e.g. Literal)
+look clean but personal. Warm palettes pair deep pine/forest or espresso with cream, moss and ochre,
+on paper-like off-white surfaces with one deep accent, no gradients, and subtle grain for a material feel.
+
+To stop it looking plasticky: paper grain overlay, sharp 2–3px corners, **no drop shadows**,
+hairline rules, cream "paper" surfaces instead of pure white, and Times New Roman (with italics).
+
+| Option | Header band | Page | Accent | Feel |
+|---|---|---|---|---|
+| **A Woodland** | Forest green `#2E4433` | Cream `#F4EEE2` | Forest `#3D5C42` + ochre `#D49B42` | Walk in autumn woods |
+| **B Oak & Parchment** | Dark oak `#4A3326` | Parchment `#EFE6D6` | Moss `#4E6B3D` + amber `#C98B3C` | Old library desk |
+| **C Reading Room** (dark) | Near-black green `#101611` | Deep green `#18201B` | Brass `#C9973F` | Library at night |
 
 ### 8.1 Mock-ups
 Before any app code: static, phone-sized mock-ups of the key screens (Today, Books/Up next,
 Goal detail, Stats) filled with realistic sample data, shown in **2–3 light-green palette
 variants** side by side. You pick a direction, and the chosen colours, fonts and spacing then
-become the design tokens used in M1. Mock-ups live in `docs/mockups/`.
+become the design tokens used in M1.
+
+**Mock-ups v1 (29 Nov 2026):** https://claude.ai/artifact/UGUcHGc47oPe9XcNfuW5zk is a clickable
+design canvas, private to the owner. It holds three palettes of the same prototype: A Sage, B Mint,
+C Pistachio. The sample data sets "today" to 29 Nov 2026.
+
+**Mock-ups v2 (29 Nov 2026), same link:** a single full-screen prototype in darker Sage, with every
+control working. That covers sign-in/out, log → finish → rate, editing/deleting books, adding
+past reads, editing/deleting goals, week start, export/import and per-day targets.
 
 ---
 
@@ -244,14 +391,14 @@ Each milestone is committed and pushed separately, and this doc is updated as de
 | M | Scope | Done when |
 |---|---|---|
 | **M0** | This strategy doc | Agreed (open questions answered) |
-| **M0.5** | Mock-ups (§8.1): key screens in light-green palette variants | A palette and layout chosen; tokens recorded in §8 |
-| **M1** | Skeleton: PWA shell, tabs, design system (fonts, colours, tiles, toggles), local storage, export/import | Installs to home screen; empty states look right on a phone |
-| **M2** | Books: add/edit/delete, statuses, look-up, ordered Up next with drag + forecasts, log pages, finish flow | Can run a real reading list end to end |
-| **M3** | Pace: daily target, Today tab, ahead/behind, streak | Numbers match §5 unit tests |
-| **M4** | Goals: create/edit, pace, projections, states | Worked example in §5.2 reproduced exactly |
-| **M5** | Stats tab: tiles + four charts, period toggle | Checked in light and dark on a phone-sized screen |
-| **M6** | Account & sync (Supabase), merge logic, setup guide | Two browsers stay in sync, including offline edits |
-| **M7** | Polish & deploy to GitHub Pages | Live URL works on your phone |
+| **M0.5** | Mock-ups (§8.1–8.4) | Shelf world: Library, List and Today chosen; Goals and Stats drafts under review; next is a full clickable prototype |
+| **M1** ✅ | Skeleton: PWA shell, tabs, shelf design system, local storage, export/import | Installs to home screen; empty states look right on a phone |
+| **M2** ✅ | Books: add/edit/delete, statuses, look-up, the pile with drag + forecasts, log pages, finish flow | Can run a real reading list end to end |
+| **M3** ✅ | Pace: daily target with overrides, Today, ahead/behind, streak | Numbers match §5 unit tests |
+| **M4** ✅ | Goals: create/edit, pace, projections, states | Worked example in §5.2 reproduced exactly (unit test) |
+| **M5** ✅ | Stats: contents + five chapters | Every chapter renders on a phone-sized screen; axe audit clean |
+| **M6** ✅ (needs your Supabase project) | Account & sync, merge logic, setup guide | Two browsers stay in sync, including offline edits (tested against a stand-in server) |
+| **M7** ⏳ | Deploy to GitHub Pages | Turn on Pages (README); live URL works on your phone |
 
 Testing throughout: unit tests for the calculations and merging, plus automated phone-sized
 browser screenshots of each screen.
@@ -261,14 +408,12 @@ browser screenshots of each screen.
 ## 10. Open questions (need your call)
 
 1. ~~**Header colour.**~~ *Answered: light green (not navy). Exact shades to be decided in the mock-ups (§8.1).*
-2. **Accounts.** Is Supabase email + password OK, given it means you create a free Supabase
-   project once? Or would you prefer something else?
-3. **Genres.** Free text with suggestions, or a fixed list you pick from? Can a book have
-   more than one genre (e.g. "Fiction" + "Sci-fi")?
+2. ~~**Accounts.**~~ *Answered: yes, a free Supabase account is fine.*
+3. ~~**Genres.**~~ *Answered: tags you add yourself, several per book, with the app suggesting
+   tags from the book look-up.*
 4. **Ratings.** Out of 5 stars, and are half stars allowed?
 5. **Goal progress.** If a book in a goal was already half-read before the goal started,
    should those earlier pages count toward the goal? (Default: yes, the goal is "finish
    these books".)
-6. **Daily target.** One fixed number (e.g. 30 pages/day), or different targets for
-   weekdays vs weekends?
+6. ~~**Daily target.**~~ *Answered: one number for every day, with day-by-day customisation.*
 7. **Ahead/behind period on Today.** Month-to-date (default), week-to-date, or year-to-date?

@@ -1,0 +1,220 @@
+// End-to-end check in a phone-sized browser: node tests/e2e.cjs
+// Needs Playwright (preinstalled in many CI images; otherwise `npm i -D playwright`).
+// Serves the app itself, mocks Open Library, and fails on any console error.
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const { chromium } = require('playwright');
+
+const ROOT = path.resolve(__dirname, '..');
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png' };
+const SHOTS = process.env.SHOTS || '';
+
+function serve() {
+  return new Promise((resolve) => {
+    const server = http.createServer((req, res) => {
+      const p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+      let file = path.join(ROOT, p === '/' ? 'index.html' : p);
+      if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); return res.end('not found'); }
+      res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream' });
+      fs.createReadStream(file).pipe(res);
+    });
+    server.listen(0, () => resolve(server));
+  });
+}
+
+const OPEN_LIBRARY = {
+  docs: [
+    { title: 'Piranesi', author_name: ['Susanna Clarke'], first_publish_year: 2020, number_of_pages_median: 272, cover_i: 1, isbn: ['9781635575637'], subject: ['Fantasy fiction', 'Fiction', 'Labyrinths'] },
+    { title: 'Piranesi (Large Print)', author_name: ['Susanna Clarke'], first_publish_year: 2021, number_of_pages_median: 400, subject: ['Fiction'] },
+  ],
+};
+
+let failures = 0;
+function check(cond, msg) {
+  if (cond) console.log('  ok  ' + msg);
+  else { failures++; console.log('  FAIL ' + msg); }
+}
+
+(async () => {
+  const server = await serve();
+  const base = `http://localhost:${server.address().port}/`;
+  const browser = await chromium.launch();
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, acceptDownloads: true });
+  await context.route('https://openlibrary.org/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(OPEN_LIBRARY) }));
+  await context.route('https://covers.openlibrary.org/**', (route) => route.fulfill({ status: 404, body: '' }));
+  const page = await context.newPage();
+  const errors = [];
+  // a missing cover image is expected (mocked as 404); anything else is a real error
+  page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('response', (r) => { if (r.status() >= 400 && !r.url().includes('covers.openlibrary.org')) errors.push(`${r.status()} ${r.url()}`); });
+  const shot = async (name) => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, name + '.png'), fullPage: false }); };
+  const sheet = page.locator('.sheet.open');
+  const closeToast = () => page.waitForTimeout(150);
+
+  console.log('Empty library');
+  await page.goto(base + '#/today');
+  check(await page.getByRole('heading', { name: 'An empty desk' }).isVisible(), 'Today shows the empty desk');
+
+  console.log('Add a book with the look-up');
+  await page.getByRole('button', { name: 'Add a book' }).first().click();
+  await sheet.getByLabel('look up by title or ISBN').fill('piranesi');
+  await sheet.getByRole('button', { name: 'Look up' }).click();
+  await sheet.locator('.result').first().click();
+  check(await sheet.getByLabel('title', { exact: true }).inputValue() === 'Piranesi', 'look-up fills the title');
+  check(await sheet.getByLabel('pages', { exact: true }).inputValue() === '272', 'look-up fills the pages');
+  check(await sheet.locator('.chip[aria-pressed="true"]', { hasText: 'Fantasy' }).count() === 1, 'look-up suggests and ticks the Fantasy tag');
+  await shot('e2e-add');
+  await sheet.getByRole('button', { name: 'Add to my list' }).click();
+  await closeToast();
+
+  console.log('Add two more by hand');
+  for (const [t, p, tag] of [['The Wager', 352, 'History'], ['Babel', 545, 'Fantasy']]) {
+    await page.goto(base + '#/library');
+    await page.getByRole('button', { name: '+ Add' }).click();
+    await sheet.getByLabel('title', { exact: true }).fill(t);
+    await sheet.getByLabel('pages', { exact: true }).fill(String(p));
+    await sheet.getByLabel('New tag').fill(tag);
+    await sheet.getByRole('button', { name: 'Add tag' }).click();
+    await sheet.getByRole('button', { name: 'Add to my list' }).click();
+    await closeToast();
+  }
+  check(await page.locator('.spine').count() === 3, 'three spines on the shelf');
+
+  console.log('Library: select a spine, start reading');
+  await page.locator('.spine', { hasText: 'Piranesi' }).click();
+  check(await page.locator('.spine[aria-pressed="true"] .ribbon').count() === 1, 'the selected spine gets a ribbon');
+  check(await page.getByRole('button', { name: 'Reorder in the pile' }).isVisible(), 'list book offers Reorder in the pile');
+  await page.getByRole('button', { name: 'Start reading' }).click();
+  await closeToast();
+  check(await page.locator('.spine', { hasText: 'Piranesi' }).locator('.foot').innerText() === '0%', 'reading book shows 0% at its foot');
+
+  console.log('Log pages from Today');
+  await page.goto(base + '#/today');
+  await page.getByRole('button', { name: "Log today's pages" }).click();
+  await sheet.getByLabel('Pages read').fill('40');
+  await sheet.getByRole('button', { name: 'Save' }).click();
+  await closeToast();
+  check(await page.getByRole('heading', { name: 'Forty pages' }).isVisible(), 'Today headline reads "Forty pages"');
+  await shot('e2e-today');
+
+  console.log('The pile: link, lift, drag and keys');
+  await page.goto(base + '#/library');
+  await page.getByRole('link', { name: 'list ›' }).click();
+  await page.locator('#pile').waitFor();
+  check(page.url().endsWith('#/pile'), '"list ›" opens the pile');
+  const order = async () => page.locator('.pile-item .cover span:last-child').allInnerTexts();
+  check(JSON.stringify(await order()) === JSON.stringify(['The Wager', 'Babel']), 'pile order starts Wager, Babel');
+  const items = page.locator('.pile-item');
+  const a = await items.nth(1).boundingBox();
+  const b = await items.nth(0).boundingBox();
+  await page.mouse.move(a.x + 120, a.y + a.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(a.x + 120, a.y + a.height / 2 - 10, { steps: 3 });
+  await page.mouse.move(b.x + 120, b.y + 4, { steps: 8 });
+  await page.mouse.up();
+  await page.waitForTimeout(200);
+  check(JSON.stringify(await order()) === JSON.stringify(['Babel', 'The Wager']), 'dragging Babel up puts it first');
+  await page.locator('.pile-item .flat').nth(0).focus();
+  await page.keyboard.press('ArrowDown');
+  await page.waitForTimeout(100);
+  check(JSON.stringify(await order()) === JSON.stringify(['The Wager', 'Babel']), 'arrow key moves a book down');
+  await page.goto(base + '#/library');
+  await page.locator('.spine', { hasText: 'Babel' }).click();
+  await page.getByRole('button', { name: 'Reorder in the pile' }).click();
+  check(await page.locator('.pile-item.lifted', { hasText: 'Babel' }).waitFor({ timeout: 3000 }).then(() => true, () => false), 'Reorder in the pile arrives with the book lifted');
+  await shot('e2e-pile');
+
+  console.log('Finish and rate');
+  await page.goto(base + '#/library');
+  await page.locator('.spine', { hasText: 'Piranesi' }).click();
+  await page.getByRole('button', { name: 'Finished it' }).click();
+  await sheet.getByRole('button', { name: '4 stars' }).click();
+  await sheet.getByRole('button', { name: 'Save rating' }).click();
+  await closeToast();
+  check(await page.locator('section[aria-label^="Finished in"] .spine', { hasText: 'Piranesi' }).count() === 1, 'finished book stands on the finished shelf');
+
+  console.log('Goals');
+  await page.goto(base + '#/goals');
+  await page.getByRole('button', { name: '+ New goal' }).click();
+  await sheet.getByLabel('name', { exact: true }).fill('Winter reading');
+  await sheet.locator('label.check', { hasText: 'The Wager' }).locator('input').check();
+  await sheet.locator('label.check', { hasText: 'Babel' }).locator('input').check();
+  check(await sheet.locator('.preview .big').first().isVisible(), 'goal preview shows pages a day');
+  await sheet.getByRole('button', { name: 'Create goal' }).click();
+  await closeToast();
+  check(await page.getByRole('heading', { name: 'Winter reading' }).isVisible(), 'goal page opens on the new goal');
+  check((await page.locator('.shelf .spine').count()) === 2, 'the goal shelf holds two books');
+  await shot('e2e-goal');
+
+  console.log('Stats chapters');
+  for (const ch of ['', 'pace', 'rhythm', 'genres', 'shelf', 'year']) {
+    await page.goto(base + '#/stats' + (ch ? '/' + ch : ''));
+    check(await page.locator('h1').count() === 1 && !(await page.getByText('Something went wrong').count()), `stats ${ch || 'contents'} renders`);
+  }
+
+  console.log('Me: target, day override, backup');
+  await page.goto(base + '#/me');
+  await page.getByRole('button', { name: 'Five more pages' }).click();
+  check(await page.locator('#target-input').inputValue() === '35', 'target goes up by five');
+  await page.locator('.cal button').nth(5).click();
+  await sheet.getByRole('button', { name: 'a day off' }).click();
+  await sheet.getByRole('button', { name: 'Save' }).click();
+  await closeToast();
+  check(await page.locator('.cal button.over').count() === 1, 'a customised day is marked');
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Export a backup' }).click()]);
+  const file = await download.path();
+  const backup = JSON.parse(fs.readFileSync(file, 'utf8'));
+  check(Object.keys(backup.library.books).length === 3, 'backup holds the three books');
+  await page.locator('[data-import-file]').setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) });
+  await sheet.getByRole('button', { name: 'Merge with this library' }).click();
+  await closeToast();
+  check(await page.getByText('3 books in your library').isVisible(), 'merging the same backup adds nothing twice');
+
+  console.log('Persistence and offline');
+  await page.reload();
+  check(await page.getByText('3 books in your library').isVisible(), 'library survives a reload');
+  await page.waitForFunction(() => navigator.serviceWorker && navigator.serviceWorker.controller !== null, null, { timeout: 5000 }).catch(() => {});
+  await page.reload();
+  await context.setOffline(true);
+  await page.goto(base + '#/library');
+  check(await page.getByRole('heading', { name: 'Your shelves' }).isVisible(), 'opens offline from the service worker');
+  await context.setOffline(false);
+
+  console.log('Undo a delete');
+  await page.goto(base + '#/library');
+  const wager = page.locator('.spine', { hasText: 'The Wager' });
+  if ((await wager.getAttribute('aria-pressed')) !== 'true') await wager.click();
+  await page.getByRole('button', { name: 'Details' }).click();
+  check(await sheet.locator('.book-cover').count() === 1, 'book details show a cover');
+  await sheet.getByRole('button', { name: 'Delete' }).click();
+  await sheet.getByRole('button', { name: 'Delete book' }).click();
+  await page.waitForTimeout(250);
+  check(await page.locator('.spine', { hasText: 'The Wager' }).count() === 0, 'deleting takes the book off the shelf');
+  await page.locator('.toast-action').click();
+  await page.waitForTimeout(150);
+  check(await page.locator('.spine', { hasText: 'The Wager' }).count() === 1, 'Undo puts it back');
+
+  console.log('Sample books');
+  await page.goto(base + '#/me');
+  await page.getByRole('button', { name: 'Remove everything' }).click();
+  await sheet.getByRole('button', { name: 'Remove everything' }).click();
+  await page.goto(base + '#/today');
+  await page.getByRole('button', { name: 'Try it with sample books' }).click();
+  await closeToast();
+  check(await page.locator('.vol').count() >= 28, 'Today shows a volume for each day of the month');
+  for (const r of ['today', 'library', 'pile', 'goals', 'stats', 'stats/pace', 'stats/rhythm', 'stats/genres', 'stats/shelf', 'stats/year', 'me']) {
+    await page.goto(base + '#/' + r);
+    await page.waitForTimeout(80);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+    check(!overflow, `${r}: nothing spills sideways`);
+    await shot('sample-' + r.replace('/', '-'));
+  }
+
+  check(errors.length === 0, 'no console errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
+  await browser.close();
+  server.close();
+  console.log(failures ? `\n${failures} check(s) failed` : '\nAll end-to-end checks passed');
+  process.exit(failures ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });
