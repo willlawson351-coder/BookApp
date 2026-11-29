@@ -182,6 +182,20 @@ function check(cond, msg) {
   check(await page.getByRole('heading', { name: 'Your shelves' }).isVisible(), 'opens offline from the service worker');
   await context.setOffline(false);
 
+  console.log('Undo a delete');
+  await page.goto(base + '#/library');
+  const wager = page.locator('.spine', { hasText: 'The Wager' });
+  if ((await wager.getAttribute('aria-pressed')) !== 'true') await wager.click();
+  await page.getByRole('button', { name: 'Details' }).click();
+  check(await sheet.locator('.book-cover').count() === 1, 'book details show a cover');
+  await sheet.getByRole('button', { name: 'Delete' }).click();
+  await sheet.getByRole('button', { name: 'Delete book' }).click();
+  await page.waitForTimeout(250);
+  check(await page.locator('.spine', { hasText: 'The Wager' }).count() === 0, 'deleting takes the book off the shelf');
+  await page.locator('.toast-action').click();
+  await page.waitForTimeout(150);
+  check(await page.locator('.spine', { hasText: 'The Wager' }).count() === 1, 'Undo puts it back');
+
   console.log('Sample books');
   await page.goto(base + '#/me');
   await page.getByRole('button', { name: 'Remove everything' }).click();

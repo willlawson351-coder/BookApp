@@ -363,6 +363,28 @@ export function createStore({ storage = globalThis.localStorage, now = () => Dat
       for (const fn of listeners) fn(lib, reason);
     },
 
+    /** A copy of the library to hand back to restore() (for undo). */
+    snapshot() { return JSON.parse(JSON.stringify(lib)); },
+
+    /**
+     * Undo: go back to a snapshot. Anything the snapshot brings back is stamped as newer than its
+     * deletion, so a delete that already synced to another device can't win the merge.
+     */
+    restore(snap) {
+      const back = normalise(JSON.parse(JSON.stringify(snap)));
+      const t = now();
+      for (const k of ['books', 'log', 'goals']) {
+        for (const [id, rec] of Object.entries(back[k])) {
+          if (!lib[k][id] || JSON.stringify(lib[k][id]) !== JSON.stringify(rec)) rec.updatedAt = t;
+        }
+      }
+      back.deleted = { ...lib.deleted };
+      for (const k of ['books', 'log', 'goals']) for (const id of Object.keys(back[k])) delete back.deleted[id];
+      back.listOrderUpdatedAt = t;
+      lib = back;
+      commit('undo');
+    },
+
     replaceAll(next) {
       lib = normalise(next);
       commit('replace');

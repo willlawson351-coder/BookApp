@@ -3,7 +3,7 @@
 import { esc } from '../ui.js';
 import { yearOf, fmtShort, fmtShortYear, fmtCompact } from '../dates.js';
 import { finishedBooks, readingBooks, listBooks, listForecast, pagesDone, daysToFinish } from '../calc.js';
-import { spine, plank, wrapRows, spineSpace, shelfWidth, stars } from '../parts.js';
+import { spine, plank, wrapRows, spineSpace, shelfWidth, stars, emptyShelf, cover } from '../parts.js';
 import { words, num } from '../words.js';
 
 export const title = () => 'Library';
@@ -26,7 +26,7 @@ export function render(ctx) {
       <h1 class="h1">Empty shelves</h1>
       <div class="sub">Books you add stand here, finished on the left, your list on the right.</div>
     </header>
-    <div class="shelf"><div class="shelf-row" style="height:90px"></div>${plank()}</div>
+    <div class="shelf">${emptyShelf(96)}</div>
     <div class="pad mt-l links">
       <button class="link" data-act="add-book">Add a book</button>
       <span class="dot" aria-hidden="true">·</span>
@@ -45,7 +45,7 @@ export function render(ctx) {
   // finished this year (wraps across shelves)
   html += `<section class="shelf" aria-label="Finished in ${year}">
     <div class="shelf-label"><span class="sc">finished · ${year}</span><span class="hint">${thisYear.length} ${thisYear.length === 1 ? 'book' : 'books'} · ${num(pagesThisYear)} pp</span></div>
-    ${thisYear.length ? shelves(ctx, thisYear, width) : `<div class="shelf-row" style="height:40px;align-items:center"><span class="hint">Books you finish this year stand here.</span></div>${plank()}`}
+    ${thisYear.length ? shelves(ctx, thisYear, width) : emptyShelf(60, 'Books you finish this year stand here.')}
   </section>`;
 
   if (older.length) {
@@ -91,7 +91,12 @@ export function render(ctx) {
 function shelves(ctx, books, width) {
   const { lib, ui } = ctx;
   const rows = wrapRows(books, width, spineSpace);
-  return rows.map((r) => `<div class="shelf-row" style="height:128px">${r.map((b) => spine(lib, b, { selected: ui.selected === b.id })).join('')}</div>${plank()}`)
+  // the last shelf ends with a bookend when there's room for one
+  return rows.map((r, i) => {
+    const used = r.reduce((s, b) => s + spineSpace(b), 0);
+    const end = i === rows.length - 1 && used + 26 <= width ? '<div class="bookend right" aria-hidden="true"></div>' : '';
+    return `<div class="shelf-row" style="height:128px">${r.map((b) => spine(lib, b, { selected: ui.selected === b.id })).join('')}${end}</div>${plank()}`;
+  })
     .join('<div class="shelf-gap"></div>');
 }
 
@@ -123,12 +128,15 @@ function details(ctx, fc) {
   }
   return `
   <section class="pad mt" aria-live="polite" data-details style="scroll-margin-bottom:84px">
-    <div style="border-top:1px solid var(--ink);padding-top:8px">
-      <div class="sc muted" style="font-size:14px">${esc(kicker)}</div>
-      <div class="row"><span class="h2" style="overflow:hidden;text-overflow:ellipsis">${esc(b.title)}</span><span style="flex-shrink:0">${num(b.pages)} pp</span></div>
-      <div class="muted" style="font-size:15px">${esc([b.author, line].filter(Boolean).join(' · '))}</div>
-      <div class="links mt-s">${acts.join(dot)}</div>
+    <div style="border-top:1px solid var(--ink);padding-top:10px" class="book-head">
+      ${cover(lib, b, 56)}
+      <div class="txt">
+        <div class="sc muted" style="font-size:14px">${esc(kicker)}</div>
+        <div class="row"><span class="h2" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(b.title)}</span><span style="flex-shrink:0">${num(b.pages)} pp</span></div>
+        <div class="muted" style="font-size:15px">${esc([b.author, line].filter(Boolean).join(' · '))}</div>
+      </div>
     </div>
+    <div class="links mt-s">${acts.join(dot)}</div>
   </section>`;
 }
 

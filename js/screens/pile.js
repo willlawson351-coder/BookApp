@@ -2,7 +2,7 @@
 import { esc, toast } from '../ui.js';
 import { yearOf, fmtShortYear, fmtCompact } from '../dates.js';
 import { listBooks, listForecast } from '../calc.js';
-import { flatBook, plank } from '../parts.js';
+import { flatBook, plank, emptyShelf } from '../parts.js';
 import { Words, words, num } from '../words.js';
 
 export const title = () => 'Your list';
@@ -25,7 +25,7 @@ export function render(ctx) {
   </header>`;
 
   if (!list.length) {
-    return head + `<div class="pile"><div style="height:40px"></div><div class="pile-table">${plank()}</div></div>
+    return head + `<div class="shelf">${emptyShelf(60, 'an empty pile')}</div>
       <p class="pad prose mt">Nothing on your list. <button class="link" data-act="add-to-list">Add a book</button> and it lands here.</p>`;
   }
 

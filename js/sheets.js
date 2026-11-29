@@ -7,7 +7,7 @@ import { addDays, startOfMonth, endOfMonth, fmtShort, fmtShortYear, fmtLong, yea
 import { searchBooks, suggestTags } from './lookup.js';
 import { sampleLibrary } from './sample.js';
 import { normalise } from './store.js';
-import { stars } from './parts.js';
+import { stars, cover } from './parts.js';
 import { words, Words, num } from './words.js';
 
 const starButtons = (value, act = 'star') => `<div class="stars" role="group" aria-label="Rating">${[1, 2, 3, 4, 5].map((n) =>
@@ -137,8 +137,8 @@ export function rateSheet(ctx, bookId, justFinished = false) {
       const b = ctx.lib.books[bookId];
       if (!b) return '<h2>Book not found</h2>';
       const d = daysToFinish(b);
-      return `${justFinished ? '<div class="kicker">finished</div>' : ''}
-        <h2>${esc(b.title)}</h2>
+      return `<div class="book-head">${cover(ctx.lib, b, 72)}<div class="txt">${justFinished ? '<div class="kicker">finished</div>' : ''}
+        <h2>${esc(b.title)}</h2></div></div>
         <p class="hint">${justFinished ? `All ${num(b.pages)} pages${d ? `, in ${words(d)} ${d === 1 ? 'day' : 'days'}` : ''}. How was it?` : 'Taller on the shelf means better loved.'}</p>
         <div class="mt" style="display:flex;justify-content:center">${starButtons(st.value)}</div>
         <div class="actions">
@@ -190,9 +190,10 @@ export function bookSheet(ctx, bookId) {
       if (b.status === 'reading') acts = btn('data-log', 'Log pages', false) + btn('data-finish', 'Finished it') + btn('data-back', 'Back to my list');
       if (b.status === 'finished') acts = btn('data-again', 'Read it again (to my list)');
       const d = daysToFinish(b);
-      return `<div class="kicker">${esc(status)}</div>
+      return `<div class="book-head">${cover(lib, b, 92)}<div class="txt">
+        <div class="kicker">${esc(status)}</div>
         <h2>${esc(b.title)}</h2>
-        <div class="muted">${esc([b.author, `${num(b.pages)} pages`].filter(Boolean).join(' · '))}</div>
+        <div class="muted">${esc([b.author, `${num(b.pages)} pages`].filter(Boolean).join(' · '))}</div></div></div>
         ${b.tags.length ? `<div class="chips mt-s">${b.tags.map((t) => `<span class="chip" style="display:inline-flex;align-items:center">${esc(t)}</span>`).join('')}</div>` : ''}
         ${b.status === 'finished' ? `<div class="mt">${starButtons(b.rating || 0)}</div>
           <p class="hint">${b.startedAt ? `Started ${esc(fmtShortYear(b.startedAt, y))}. ` : ''}${d ? `Read in ${words(d)} ${d === 1 ? 'day' : 'days'}.` : ''}</p>` : ''}
@@ -224,7 +225,12 @@ export function bookSheet(ctx, bookId) {
       on(el, '[data-edit]', 'click', () => { startEdit(ctx.lib.books[bookId]); renderSheet(); });
       on(el, '[data-delete]', 'click', async () => {
         const ok = await confirmSheet({ title: `Delete ${b.title}?`, body: 'Its pages come out of your stats too. This cannot be undone.', yes: 'Delete book', danger: true });
-        if (ok) { ctx.store.deleteBook(b.id); if (ctx.ui.selected === b.id) ctx.ui.selected = null; toast(`${b.title} deleted`); }
+        if (ok) {
+          const snap = ctx.store.snapshot();
+          ctx.store.deleteBook(b.id);
+          if (ctx.ui.selected === b.id) ctx.ui.selected = null;
+          toast(`${b.title} deleted`, { action: 'Undo', onAction: () => { ctx.store.restore(snap); toast(`${b.title} is back`); } });
+        }
       });
       // edit mode
       const f = st.form;
@@ -489,8 +495,9 @@ export function goalSheet(ctx, goalId) {
       });
       on(el, '[data-delete]', 'click', async () => {
         if (await confirmSheet({ title: `Delete ${existing.name}?`, body: 'The books stay in your library.', yes: 'Delete goal', danger: true })) {
+          const snap = ctx.store.snapshot();
           ctx.store.deleteGoal(existing.id);
-          toast('Goal deleted');
+          toast('Goal deleted', { action: 'Undo', onAction: () => { ctx.store.restore(snap); ctx.go(`#/goals/${encodeURIComponent(existing.id)}`); } });
           ctx.go('#/goals');
         }
       });

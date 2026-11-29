@@ -76,13 +76,14 @@ export function render(ctx) {
       <button class="sbtn" data-act="target" data-id="5" aria-label="Five more pages">+5</button>
     </div>
     <p class="hint mt-s" style="text-align:center">${s.dailyTarget ? `${esc(words(s.dailyTarget))} pages a day` : 'no daily target'}</p>
-    <div class="row mt">
+    <div class="diary"><span class="ribbon" aria-hidden="true"></span>
+    <div class="row">
       <button class="cal-nav" data-act="cal" data-id="${prev}" aria-label="Previous month">‹</button>
       <span class="it" style="font-size:20px">${esc(monthName(cm - 1))} ${cy}</span>
       <button class="cal-nav" data-act="cal" data-id="${next}" aria-label="Next month">›</button>
     </div>
     <div class="hint" style="text-align:center">${num(monthTotal)} pages planned · tap a day to change it</div>
-    <div class="cal mt-s">${heads}${cells}</div>
+    <div class="cal mt-s">${heads}${cells}</div></div>
   </section>
 
   <section class="pad mt-l"><div class="sc" style="font-size:15px;border-bottom:1px solid var(--ink);padding-bottom:4px">week starts on</div>

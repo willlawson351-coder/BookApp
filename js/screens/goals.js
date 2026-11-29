@@ -3,7 +3,7 @@
 import { esc } from '../ui.js';
 import { fmtShort, fmtShortYear, yearOf, diffDays } from '../dates.js';
 import { goalProgress, genreColor, genreOf } from '../calc.js';
-import { spine, plank, wrapRows, spineSpace, shelfWidth } from '../parts.js';
+import { spine, plank, wrapRows, spineSpace, shelfWidth, emptyShelf } from '../parts.js';
 import { words, Words, num } from '../words.js';
 
 export const title = () => 'Goals';
@@ -23,7 +23,7 @@ export function render(ctx) {
       <h1 class="h1">No goals yet</h1>
       <div class="sub">Pick some books and a finish date; the app works out the pace.</div>
     </header>
-    <div class="shelf"><div class="shelf-row" style="height:70px;align-items:flex-end"><div class="bookend" aria-hidden="true"></div></div>${plank()}</div>
+    <div class="shelf">${emptyShelf(76)}</div>
     <p class="pad prose mt">"These four books in January" becomes pages a day, a book every so many days, and a line showing whether you're ahead.</p>
     <div class="pad mt"><button class="link" data-act="new-goal">+ New goal</button></div>`;
   }
@@ -85,7 +85,7 @@ export function render(ctx) {
   html += `<hr class="rule"><div class="pad mt-s row"><span class="sc" style="font-size:15px">${others.length ? 'other goals' : 'more goals'}</span><button class="link small" data-act="new-goal">+ New goal</button></div>`;
   for (const g of others) {
     const q = goalProgress(lib, g, today);
-    const mini = q.books.slice(0, 6).map((b) => `<span style="display:inline-block;width:${Math.max(6, Math.round(b.pages / 40))}px;height:${30 + (b.pages % 14)}px;background:${spineColor(lib, b)};margin-right:1.5px;vertical-align:bottom"></span>`).join('');
+    const mini = q.books.slice(0, 6).map((b) => `<span class="mini-spine" style="width:${Math.max(7, Math.round(b.pages / 40))}px;height:${30 + (b.pages % 14)}px;background-color:${spineColor(lib, b)}"></span>`).join('');
     let s;
     if (q.state === 'done') s = 'done · every book finished';
     else if (q.state === 'upcoming') s = `starts ${fmtShortYear(g.start, y)} · ${num(q.total)} pp · ${num(Math.ceil(q.planned))} a day · a book every ${q.every.toFixed(1)} days`;
@@ -130,8 +130,9 @@ export const actions = {
     const g = ctx.lib.goals[id];
     if (!g) return;
     if (await confirmSheet({ title: `Delete ${g.name}?`, body: 'The books stay in your library; only the goal goes.', yes: 'Delete goal', danger: true })) {
+      const snap = ctx.store.snapshot();
       ctx.store.deleteGoal(id);
-      toast('Goal deleted');
+      toast('Goal deleted', { action: 'Undo', onAction: () => { ctx.store.restore(snap); ctx.go(`#/goals/${encodeURIComponent(id)}`); } });
       ctx.go('#/goals');
     }
   },

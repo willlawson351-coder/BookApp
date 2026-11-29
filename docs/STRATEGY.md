@@ -4,7 +4,7 @@
 > when a decision changes. Section numbers are referenced from commits and code comments
 > (e.g. "see STRATEGY §5.2").
 
-**Status:** v1.0 — 29 Nov 2026 · **the app is built** (see README) · design in §8.4–8.6 · milestones in §9
+**Status:** v1.1 — 29 Nov 2026 · **the app is built** (see README) · design in §8.4–8.7 · milestones in §9
 
 ---
 
@@ -248,6 +248,25 @@ A sage-green band sits at the top of each screen, on a pale sage background, wit
 | Dark mode | Follows the phone's setting; charcoal (not navy) surfaces, the same greens stepped lighter |
 
 Exact colours are to be confirmed against contrast checks during the build.
+
+### 8.7 Everything looks like books (v1.1, 29 Nov 2026)
+Feedback: "make sure everything looks like books when it needs to". Changes:
+- **Spines** are shaded to look rounded. Each book keeps one look for life: gilt lines, cloth bands, or a
+  label panel sized to its title. Wide spines carry the author's surname at the foot when the title still
+  fits whole.
+- **Flat books** (the pile, the desk, genre piles) get headbands and rounded shading.
+- **Day and month volumes** (Today, Stats, the week) are books, not bars: gilt lines at head and foot
+  when tall enough. Rhythm's day spines are shaded with a gilt line.
+- **The months, by genre** is a small pile of books per month (each genre a book lying flat, with its
+  page block).
+- **Reading year** bars are books lying along the timeline, with page edges.
+- **Goal mini shelves** use proper mini spines.
+- **Covers:** book details, the selected book in Library, and the "finished" moment all show the book's cover:
+  the real one from the look-up, or a cloth binding in the genre colour with the title stamped in a gilt frame.
+- **Bookends:** empty shelves get a pair, and the last finished shelf ends with one.
+- **Me:** the target calendar is a desk-diary page with a ribbon.
+- **Undo** after deleting a book or goal. A restored record is stamped newer than its deletion, so a delete
+  that already synced can't win.
 
 ### 8.6 Built (v1.0, 29 Nov 2026)
 The real app follows §8.4–8.5, with these decisions confirmed when building:

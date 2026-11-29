@@ -5,7 +5,8 @@ export function esc(v) {
 }
 
 let toastEl, toastTimer;
-export function toast(msg) {
+/** A short message; with { action, onAction } it carries a button (e.g. Undo) and stays a little longer. */
+export function toast(msg, { action, onAction } = {}) {
   if (!toastEl) {
     toastEl = document.createElement('div');
     toastEl.className = 'toast';
@@ -14,9 +15,18 @@ export function toast(msg) {
     document.body.appendChild(toastEl);
   }
   toastEl.textContent = msg;
+  toastEl.classList.toggle('has-action', !!action);
+  if (action) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'toast-action';
+    b.textContent = action;
+    b.addEventListener('click', () => { toastEl.classList.remove('show'); clearTimeout(toastTimer); onAction(); });
+    toastEl.appendChild(b);
+  }
   toastEl.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2800);
+  toastTimer = setTimeout(() => toastEl.classList.remove('show'), action ? 6000 : 2800);
 }
 
 // ---------------------------------------------------------------------------

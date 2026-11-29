@@ -160,7 +160,8 @@ function volumes(ctx, vols, label, H = 120, { target = null, values = false } = 
       ${vols.map((v) => {
         if (v.future) return `<div class="vol outline" style="height:${Math.round((target || max * 0.6) * k)}px" aria-hidden="true"></div>`;
         const c = v.genre ? genreColor(lib, v.genre) : { bg: '#3A3129', ink: '#F3ECDF' };
-        return `<div class="vol" title="${esc(`${v.full || v.label}: ${num(v.pages)} pages`)}" style="height:${Math.max(3, Math.round(v.pages * k))}px;background:${c.bg};color:${c.ink}">${values && v.pages ? `<span class="vt">${num(v.pages)}</span>` : ''}</div>`;
+        const vh = Math.max(3, Math.round(v.pages * k));
+        return `<div class="vol${vh >= 18 ? ' book' : ''}" title="${esc(`${v.full || v.label}: ${num(v.pages)} pages`)}" style="height:${vh}px;background-color:${c.bg};color:${c.ink}">${values && v.pages ? `<span class="vt">${num(v.pages)}</span>` : ''}</div>`;
       }).join('')}
     </div>
     ${plank()}
@@ -276,7 +277,8 @@ function rhythm(ctx) {
       const g = top && lib.books[top] ? genreOf(lib.books[top]) : null;
       if (g) genresSeen.add(g);
       const c = g ? genreColor(lib, g) : OTHER_COLOR;
-      return `<span title="${esc(`${fmtDay(d)}: ${p} pages`)}" style="width:${dayW}px;height:${Math.max(3, Math.round(p * k))}px;background:${c.bg};flex-shrink:0;border-radius:1px 1px 0 0"></span>`;
+      const dh = Math.max(3, Math.round(p * k));
+      return `<span class="dspine${dh >= 12 ? ' book' : ''}" title="${esc(`${fmtDay(d)}: ${p} pages`)}" style="width:${dayW}px;height:${dh}px;background-color:${c.bg};flex-shrink:0;border-radius:1px 1px 0 0"></span>`;
     }).join('');
     html += `<div style="display:flex;align-items:flex-end;gap:10px;padding:8px 20px 0 20px">
       <span class="it muted" style="width:30px;font-size:14px;flex-shrink:0">${monthShort(m)}</span>
@@ -357,12 +359,12 @@ function genres(ctx) {
   const maxT = Math.max(1, ...stacks.map((s) => s.total));
   const H = 150;
   const seen = new Set();
-  html += `<section class="shelf"><div class="shelf-label"><span class="sc">the ${per.key === 'all' ? 'years' : 'months'}, by genre</span><span class="hint">pages</span></div>
+  html += `<section class="shelf"><div class="shelf-label"><span class="sc">the ${per.key === 'all' ? 'years' : 'months'}, by genre</span><span class="hint">a pile a ${per.key === 'all' ? 'year' : 'month'}</span></div>
     <div class="shelf-row" style="height:${H + 4}px;gap:4px">${stacks.map((s) => {
       const keys = Object.keys(s.t).sort((a, b) => (gOrder.indexOf(a) + 99 * (gOrder.indexOf(a) < 0)) - (gOrder.indexOf(b) + 99 * (gOrder.indexOf(b) < 0)));
       keys.forEach((k) => seen.add(k));
       return `<div style="flex:1;display:flex;flex-direction:column-reverse;height:${Math.round((s.total / maxT) * H)}px;min-width:0" title="${esc(`${s.label}: ${num(s.total)} pages`)}">
-        ${keys.map((k) => `<div style="height:${((s.t[k] / s.total) * 100).toFixed(2)}%;background:${genreColor(lib, k).bg};border-top:1px solid var(--wall)"></div>`).join('')}</div>`;
+        ${keys.map((k, i) => `<div class="lying" title="${esc(`${s.label} · ${k}: ${num(s.t[k])} pages`)}" style="height:${((s.t[k] / s.total) * 100).toFixed(2)}%;background-color:${genreColor(lib, k).bg};border-top:1px solid var(--wall);margin:0 ${i % 2 ? 0 : 2}px 0 ${i % 2 ? 2 : 0}px"></div>`).join('')}</div>`;
     }).join('')}</div>${plank()}
     <div class="axis-row" style="gap:4px">${stacks.map((s) => `<span>${esc(s.label)}</span>`).join('')}</div>
   </section>${legend(lib, [...seen].sort((a, b) => gOrder.indexOf(a) - gOrder.indexOf(b)))}`;
@@ -456,7 +458,7 @@ function readingYear(ctx) {
         const labelLeft = l + w > 62;
         const extra = r.kind === 'reading' ? ` · page ${pagesDone(r.book)} of ${r.book.pages}` : r.kind === 'list' ? ' · up next' : r.book.pages >= 600 ? ` · ${r.book.pages} pages` : '';
         return `<div class="g-row" title="${esc(`${r.book.title}: ${fmtShort(r.start)} – ${fmtShort(r.end)}`)}">
-          <span class="bar ${r.kind === 'list' ? 'list' : ''}" style="left:${l}%;width:${w}%;background:${c.bg};color:${c.bg}"></span>
+          <span class="bar ${r.kind === 'list' ? 'list' : ''}" style="left:${l}%;width:${w}%;background-color:${c.bg};color:${c.bg}"></span>
           <span class="lab" style="${labelLeft ? `right:${100 - l + 1}%` : `left:${l + w + 1}%`}">${esc(r.book.title.length > 30 ? r.book.title.slice(0, 28) + '…' : r.book.title)}<span class="muted">${esc(extra)}</span></span>
         </div>`;
       }).join('')}

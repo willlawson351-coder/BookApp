@@ -4,7 +4,7 @@ import { fmtLong, fmtDay, range, startOfMonth, endOfMonth, monthName, monthIndex
 import {
   pace, pagesByDate, pagesByDateBook, dayTarget, readingBooks, genreColor, genreOf, goalProgress, currentStreak, pagesDone,
 } from '../calc.js';
-import { flatBook, plank } from '../parts.js';
+import { flatBook, plank, emptyShelf } from '../parts.js';
 import { words, Words, num } from '../words.js';
 
 export const title = () => 'Today';
@@ -51,7 +51,7 @@ function empty() {
     <h1 class="h1">An empty desk</h1>
     <div class="sub">Add the book you're reading, or the ones you mean to read.</div>
   </header>
-  <div class="shelf"><div class="shelf-row" style="height:60px"></div>${plank()}</div>
+  <div class="shelf">${emptyShelf(70)}</div>
   <div class="pad mt-l links">
     <button class="link" data-act="add-book">Add a book</button>
     <span class="dot" aria-hidden="true">·</span>
@@ -90,7 +90,8 @@ function monthShelf(ctx, byDate) {
     const day = perBook.get(d) || {};
     const topBook = Object.keys(day).sort((a, b) => day[b] - day[a])[0];
     const col = topBook && lib.books[topBook] ? genreColor(lib, genreOf(lib.books[topBook])) : { bg: '#6B6153' };
-    return `<button class="vol" data-act="day" data-id="${d}" aria-pressed="${sel}" aria-label="${esc(label)}" style="height:${Math.max(4, Math.round(p * k))}px;background:${col.bg}"></button>`;
+    const vh = Math.max(4, Math.round(p * k));
+    return `<button class="vol${vh >= 18 ? ' book' : ''}" data-act="day" data-id="${d}" aria-pressed="${sel}" aria-label="${esc(label)}" style="height:${vh}px;background-color:${col.bg}"></button>`;
   }).join('');
 
   let readout;

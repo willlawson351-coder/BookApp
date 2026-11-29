@@ -127,3 +127,18 @@ test('an unreadable saved library is kept aside, not overwritten', () => {
   s.addBook({ title: 'Fresh start', pages: 10 });
   assert.equal(mem.getItem('bookapp:library:v1:unreadable:42'), '{not json');
 });
+
+test('undo brings a deleted book back, and it survives a merge with the deleting copy', () => {
+  const s = mkStore();
+  const id = s.addBook({ title: 'Keep me', pages: 100 });
+  s.logReading(id, { pages: 12 });
+  const snap = s.snapshot();
+  s.deleteBook(id);
+  const afterDelete = JSON.parse(s.exportJSON()).library; // what another device may have synced
+  s.restore(snap);
+  assert.equal(s.get().books[id].title, 'Keep me');
+  assert.equal(Object.values(s.get().log).reduce((a, e) => a + e.pages, 0), 12);
+  const m = merge(s.get(), afterDelete);
+  assert.ok(m.books[id], 'restored book outlives the old deletion');
+  assert.ok(Object.values(m.log).length === 1);
+});
