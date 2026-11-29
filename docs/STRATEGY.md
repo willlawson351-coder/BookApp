@@ -249,6 +249,30 @@ A sage-green band sits at the top of each screen, on a pale sage background, wit
 
 Exact colours are to be confirmed against contrast checks during the build.
 
+### 8.5 Library v2 and the Stats direction (29 Nov 2026)
+**Library v2 (decided):**
+- **Breadth = pages**, at one scale across the app.
+- Finished books **wrap onto as many shelves as needed**, which is the workaround that keeps breadth = pages for a big year.
+- Spine **height is free**, not data (yet).
+- **Tap a spine to select it.** It lifts, a ribbon drops, and its details and actions show underneath as plain text with link-style actions, not a panel.
+- Reading books **fill up from the bottom** as you read, with the % at the foot.
+- A slim oak bookend separates reading from the list.
+- Navigation is five evenly spaced small-caps words.
+
+**Stats source:** the user's separate canvas *"BookApp: 10 reading analytics mock-ups"*, page *Bookshelf style*, has six screens:
+- *Pace*: the year as a running page total against target, a volume a month, a pace sentence.
+- *Rhythm*: the year on twelve shelves (a spine a day), weekday averages, streaks.
+- *Genres*: the pile by genre with ratings, and months by genre.
+- *Shelf*: every book finished, in order. Wider is longer and **taller is better loved**. Tap a spine for its card, plus length against days-to-finish.
+- *Reading year*: each book as a bar from start to finish, with the List continuing dashed into the future.
+- *Year in numbers*: a contents page of key figures compared with last year.
+
+To reconcile when building:
+1. One dataset (that canvas uses 34 books and a target of 40/day; these mock-ups use 23 and 30).
+2. Spine colour = genre (first tag) everywhere, with a validated categorical palette.
+3. Possibly height = rating for finished books app-wide.
+4. Long screens: Stats opens on *Year in numbers* as a contents page, and each chapter is its own page.
+
 ### 8.4 Decision: the Shelf world (29 Nov 2026)
 **Kept:** *The Shelf*. The **Library** opens onto books standing on oak shelves, read left to right
 (finished → reading → list), and **the List is the pile** (books lying flat, top = next,
