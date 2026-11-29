@@ -53,20 +53,49 @@ function panelTone(col) {
  */
 export function spine(lib, book, opts = {}) {
   const w = spineWidth(book.pages);
-  const h = opts.height || spineHeight(book);
   const col = genreColor(lib, genreOf(book));
   const fs = w >= 40 ? 15 : w >= 22 ? 12 : w >= 15 ? 11 : 10;
+  let h = opts.height || spineHeight(book);
+  if (!opts.height && book.status !== 'finished') {
+    // height only means something for finished books (rating), so others grow to fit their title
+    const t = book.title.replace(/:.*$/, '').trim();
+    const twoLines = w >= fs * 2 + 6 && t.includes(' ');
+    const need = Math.round((Math.min(t.length, twoLines ? 48 : 28) * fs * 0.5) / (twoLines ? 1.8 : 1) + 34);
+    h = Math.max(h, Math.min(136, need));
+  }
   const pct = book.status === 'reading' ? Math.round((pagesDone(book) / book.pages) * 100) : null;
   const foot = opts.foot !== undefined ? opts.foot : pct !== null ? `${pct}%` : '';
   const label = `${book.title}${book.author ? ', ' + book.author : ''}. ${book.pages} pages${pct !== null ? `, ${pct}% read` : ''}${book.status === 'finished' && book.rating ? `, ${book.rating} stars` : ''}`;
   const look = spineStyle(book);
-  const title = shortTitle(book.title);
+  const full = book.title.replace(/:.*$/, '').trim();
+  const canTwo = w >= fs * 2 + 6 && full.includes(' ');
+  // a spine with room for two lines keeps the whole title (up to ~48 characters)
+  const title = canTwo && full.length > 28 ? (full.length > 48 ? full.slice(0, 46).trim() + '…' : full) : shortTitle(book.title);
   // rough length of the title set vertically (Times averages about half an em per character)
-  const titleLen = title.length * fs * 0.5;
+  let titleLen = title.length * fs * 0.5;
+  const room = h - 11 - (foot ? 20 : 8);
+  let lines = [title];
+  let tfs = fs;
+  if (titleLen > room) {
+    // a wide spine sets a long title on two lines, split at the space nearest the middle
+    const words = title.split(' ');
+    if (words.length > 1 && w >= fs * 2 + 6) {
+      let best = 1, bestDiff = Infinity;
+      for (let i = 1; i < words.length; i++) {
+        const diff = Math.abs(words.slice(0, i).join(' ').length - words.slice(i).join(' ').length);
+        if (diff < bestDiff) { best = i; bestDiff = diff; }
+      }
+      lines = [words.slice(0, best).join(' '), words.slice(best).join(' ')];
+    }
+    const longest = Math.max(...lines.map((l) => l.length));
+    // then the type steps down (to 9px at the smallest) before anything gets an ellipsis
+    tfs = Math.max(9, Math.min(fs, Math.floor(room / (longest * 0.5))));
+    titleLen = longest * tfs * 0.5;
+  }
   const sur = surname(book.author);
   const authorLen = sur.length * 9 * 0.68 + 6;
   // the author's name only goes at the foot when the title still fits whole above it
-  const author = !foot && w >= 24 && sur && titleLen + authorLen + 30 <= h ? sur : '';
+  const author = !foot && w >= 24 && lines.length === 1 && sur && titleLen + authorLen + 30 <= h ? sur : '';
   const titleBottom = foot ? 20 : author ? Math.round(authorLen + 12) : 8;
   let deco = '';
   if (look === 0) deco = '<span class="gilt top"></span><span class="gilt bottom"></span>';
@@ -84,7 +113,7 @@ export function spine(lib, book, opts = {}) {
     style="width:${w}px;height:${h}px;background-color:${col.bg};color:${col.ink}">
     ${pct !== null ? `<span class="fill" style="height:${pct}%;background:${fillTone(col)}"></span>` : ''}
     ${deco}
-    <span class="title" style="font-size:${fs}px;line-height:${w}px;bottom:${titleBottom}px">${esc(title)}</span>
+    <span class="title" style="font-size:${tfs}px;line-height:${lines.length > 1 ? Math.floor((w - 4) / 2) : w}px;bottom:${titleBottom}px${lines.length > 1 ? ';padding:0 2px' : ''}">${lines.map(esc).join('<br>')}</span>
     ${author ? `<span class="author" style="line-height:${w}px;height:${Math.round(authorLen)}px">${esc(author)}</span>` : ''}
     ${foot ? `<span class="foot">${esc(foot)}</span>` : ''}
     ${opts.selected ? '<span class="ribbon"></span>' : ''}

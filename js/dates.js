@@ -91,23 +91,26 @@ export const weekdayName = (i) => WEEKDAYS[i];
 export const weekdayShort = (i) => WEEKDAYS[i].slice(0, 3);
 
 /** "29 Nov" */
+// Dates use non-breaking spaces so "1 Feb" never splits across lines.
+const NB = '\u00a0';
+
 export function fmtShort(d) {
-  return `${Number(d.slice(8, 10))} ${monthShort(monthIndex(d))}`;
+  return `${Number(d.slice(8, 10))}${NB}${monthShort(monthIndex(d))}`;
 }
 
 /** "29 Nov 2025" when not in `refYear`, otherwise "29 Nov" */
 export function fmtShortYear(d, refYear) {
-  return yearOf(d) === refYear ? fmtShort(d) : `${fmtShort(d)} ${yearOf(d)}`;
+  return yearOf(d) === refYear ? fmtShort(d) : `${fmtShort(d)}${NB}${yearOf(d)}`;
 }
 
 /** "4 Feb" this year, "4 Feb ’27" otherwise: short enough for a margin. */
 export function fmtCompact(d, refYear) {
-  return yearOf(d) === refYear ? fmtShort(d) : `${fmtShort(d)} ’${String(yearOf(d)).slice(2)}`;
+  return yearOf(d) === refYear ? fmtShort(d) : `${fmtShort(d)}${NB}’${String(yearOf(d)).slice(2)}`;
 }
 
 /** "Sunday 29 November" */
 export function fmtLong(d) {
-  return `${weekdayName(weekday(d))} ${Number(d.slice(8, 10))} ${monthName(monthIndex(d))}`;
+  return `${weekdayName(weekday(d))} ${Number(d.slice(8, 10))}${NB}${monthName(monthIndex(d))}`;
 }
 
 /** "Sun 29 Nov" */
