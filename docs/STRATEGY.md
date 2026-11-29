@@ -4,7 +4,7 @@
 > when a decision changes. Section numbers are referenced from commits and code comments
 > (e.g. "see STRATEGY §5.2").
 
-**Status:** Draft v0.6 — 29 Nov 2026 · no app code yet · exploring warm directions in mock-ups v3 (§8.2)
+**Status:** Draft v0.7 — 29 Nov 2026 · no app code yet · comparing layout concepts in mock-ups v4 (§8.3)
 
 ---
 
@@ -249,6 +249,23 @@ A sage-green band sits at the top of each screen, on a pale sage background, wit
 
 Exact colours are to be confirmed against contrast checks during the build.
 
+### 8.3 Layout concepts (mock-ups v4): leaving the panel frame
+**Feedback (29 Nov 2026):** the panels and the frame borrowed from the yacht app (coloured header
+band, a card overlapping it, a grid of number tiles) are the problem, not only the colours. v4
+drops that frame entirely and tries three layouts that come from books themselves:
+
+1. **The Book Page**: editorial, like a printed page. No boxes; numbers sit in sentences ("sixteen pages
+   behind"), rules and a ❦ ornament divide sections, and the nav is words in small caps. The List is a
+   table of contents with dotted leaders to page counts.
+2. **The Shelf**: the Library as spines on oak shelves, read left to right (finished → reading → list),
+   with spine width set by page count and reading books filling up as you go. The List is a pile of
+   books lying flat: top is next, thickness = pages, drag to reorder.
+3. **The Reading Journal**: dark and diary-like. Each day is a ruled entry, with a month calendar heat map
+   (ochre = more pages) and a whole-year view with thin-line monthly charts instead of bars in boxes.
+
+All three use darker greens, oak, ochre and rust. Two static screens each; the chosen one becomes the
+full clickable prototype.
+
 ### 8.2 Warm directions (mock-ups v3)
 Research into reading apps and current palettes found that the best-regarded reading apps (e.g. Literal)
 look clean but personal. Warm palettes pair deep pine/forest or espresso with cream, moss and ochre,
@@ -286,7 +303,7 @@ Each milestone is committed and pushed separately, and this doc is updated as de
 | M | Scope | Done when |
 |---|---|---|
 | **M0** | This strategy doc | Agreed (open questions answered) |
-| **M0.5** | Mock-ups (§8.1–8.2) | v3: three warm directions, fully clickable, under review |
+| **M0.5** | Mock-ups (§8.1–8.3) | v4: three layout concepts (Book Page, Shelf, Journal) under review |
 | **M1** | Skeleton: PWA shell, tabs, design system (fonts, colours, tiles, toggles), local storage, export/import | Installs to home screen; empty states look right on a phone |
 | **M2** | Books: add/edit/delete, statuses, look-up, ordered Up next with drag + forecasts, log pages, finish flow | Can run a real reading list end to end |
 | **M3** | Pace: daily target, Today tab, ahead/behind, streak | Numbers match §5 unit tests |
