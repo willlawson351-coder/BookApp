@@ -100,6 +100,11 @@ export function fmtShortYear(d, refYear) {
   return yearOf(d) === refYear ? fmtShort(d) : `${fmtShort(d)} ${yearOf(d)}`;
 }
 
+/** "4 Feb" this year, "4 Feb ’27" otherwise: short enough for a margin. */
+export function fmtCompact(d, refYear) {
+  return yearOf(d) === refYear ? fmtShort(d) : `${fmtShort(d)} ’${String(yearOf(d)).slice(2)}`;
+}
+
 /** "Sunday 29 November" */
 export function fmtLong(d) {
   return `${weekdayName(weekday(d))} ${Number(d.slice(8, 10))} ${monthName(monthIndex(d))}`;

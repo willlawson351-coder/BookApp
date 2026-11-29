@@ -74,7 +74,7 @@ function rng(seed) {
 export function sampleLibrary(today, now = Date.now()) {
   const rand = rng(20261129);
   const lib = emptyLibrary();
-  const start = `${yearOf(today) - 1}-01-05`;
+  const start = `${yearOf(today) - 1}-05-01`;
   const parallelFrom = addDays(today, -21);
   const LIST = ['Piranesi', 'The Wager', 'Middlemarch', 'Braiding Sweetgrass', 'Project Hail Mary', 'Tomorrow, and Tomorrow, and Tomorrow', 'Babel'];
   const pool = POOL.filter((p) => !LIST.includes(p[0]));
@@ -104,7 +104,7 @@ export function sampleLibrary(today, now = Date.now()) {
     if (d === parallelFrom && active.length < 2) next(d);
     const wd = weekday(d);
     const weekend = wd === 0 || wd === 6;
-    let pages = rand() < 0.11 ? 0 : Math.round((weekend ? 44 : 24) * (0.55 + rand() * 0.9));
+    let pages = rand() < 0.1 ? 0 : Math.round((weekend ? 50 : 28) * (0.55 + rand() * 0.9));
     if (d === today) pages = 18;
     if (!active.length) break;
     // in the last three weeks, alternate between the two books on the desk

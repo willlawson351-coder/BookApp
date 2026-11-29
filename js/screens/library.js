@@ -1,0 +1,137 @@
+// Library: your shelves, read left to right (finished, reading, list). STRATEGY §8.5.
+// Breadth = pages; finished books wrap onto as many shelves as needed; tap a spine to select it.
+import { esc } from '../ui.js';
+import { yearOf, fmtShort, fmtShortYear, fmtCompact } from '../dates.js';
+import { finishedBooks, readingBooks, listBooks, listForecast, pagesDone, daysToFinish } from '../calc.js';
+import { spine, plank, wrapRows, spineSpace, shelfWidth, stars } from '../parts.js';
+import { words, num } from '../words.js';
+
+export const title = () => 'Library';
+
+export function render(ctx) {
+  const { lib, today, ui } = ctx;
+  const year = yearOf(today);
+  const finished = finishedBooks(lib);
+  const thisYear = finished.filter((b) => yearOf(b.finishedAt) === year);
+  const older = finished.filter((b) => yearOf(b.finishedAt) < year);
+  const reading = readingBooks(lib);
+  const list = listBooks(lib);
+  const width = shelfWidth();
+  if (ui.selected && !lib.books[ui.selected]) ui.selected = null;
+
+  if (!finished.length && !reading.length && !list.length) {
+    return `
+    <header class="head">
+      <div class="label">Library</div>
+      <h1 class="h1">Empty shelves</h1>
+      <div class="sub">Books you add stand here, finished on the left, your list on the right.</div>
+    </header>
+    <div class="shelf"><div class="shelf-row" style="height:90px"></div>${plank()}</div>
+    <div class="pad mt-l links">
+      <button class="link" data-act="add-book">Add a book</button>
+      <span class="dot" aria-hidden="true">·</span>
+      <button class="link quiet" data-act="load-sample">Try it with sample books</button>
+    </div>`;
+  }
+
+  const pagesThisYear = thisYear.reduce((s, b) => s + b.pages, 0);
+  let html = `
+  <header class="head">
+    <div class="label">Library</div>
+    <div class="row"><h1 class="h1">Your shelves</h1><button class="link" data-act="add-book">+ Add</button></div>
+    <div class="sub">Left to right: finished, reading, your list.</div>
+  </header>`;
+
+  // finished this year (wraps across shelves)
+  html += `<section class="shelf" aria-label="Finished in ${year}">
+    <div class="shelf-label"><span class="sc">finished · ${year}</span><span class="hint">${thisYear.length} ${thisYear.length === 1 ? 'book' : 'books'} · ${num(pagesThisYear)} pp</span></div>
+    ${thisYear.length ? shelves(ctx, thisYear, width) : `<div class="shelf-row" style="height:40px;align-items:center"><span class="hint">Books you finish this year stand here.</span></div>${plank()}`}
+  </section>`;
+
+  if (older.length) {
+    if (ui.showOlder) {
+      const years = [...new Set(older.map((b) => yearOf(b.finishedAt)))].sort((a, b) => b - a);
+      for (const y of years) {
+        const bs = older.filter((b) => yearOf(b.finishedAt) === y);
+        html += `<section class="shelf" aria-label="Finished in ${y}">
+          <div class="shelf-label"><span class="sc">finished · ${y}</span><span class="hint">${bs.length} books · ${num(bs.reduce((s, b) => s + b.pages, 0))} pp</span></div>
+          ${shelves(ctx, bs, width)}
+        </section>`;
+      }
+      html += `<div class="pad" style="text-align:right;margin-top:4px"><button class="link small quiet" data-act="older">Hide earlier years</button></div>`;
+    } else {
+      html += `<div class="pad" style="text-align:right;margin-top:2px"><button class="link small quiet" data-act="older">${older.length} earlier ${older.length === 1 ? 'book' : 'books'} ›</button></div>`;
+    }
+  }
+
+  // reading | bookend | list
+  const fc = listForecast(lib, today);
+  const items = [...reading.map((b) => ({ b })), { bookend: true }, ...list.map((b, i) => ({ b, n: i + 1 }))];
+  const rows = wrapRows(items, width, (it) => (it.bookend ? 26 : spineSpace(it.b)));
+  const row = (r) => `<div class="shelf-row" style="height:146px">${r.map((it) => it.bookend
+    ? '<div class="bookend" aria-hidden="true"></div>'
+    : spine(lib, it.b, { selected: ui.selected === it.b.id, foot: it.n ? String(it.n) : undefined })).join('')}</div>${plank()}`;
+  const listPages = list.reduce((s, b) => s + b.pages, 0);
+  html += `<section class="shelf" aria-label="Reading and your list">
+    <div class="shelf-label">
+      <span class="sc">reading</span>
+      <span><a class="sc" href="#/pile" style="color:var(--green);text-decoration:none;border-bottom:1px solid var(--green)">list ›</a> <span class="hint">next on the left</span></span>
+    </div>
+    ${rows.map(row).join('<div class="shelf-gap"></div>')}
+    <div style="padding:8px 8px 0 8px" class="hint">
+      ${reading.length ? `<div>${reading.map((b) => `${esc(b.title)} ${Math.round((pagesDone(b) / b.pages) * 100)}%`).join(' · ')}</div>` : '<div>Nothing on the go: start a book from your list.</div>'}
+      ${list.length ? `<div>Your list: ${list.length} ${list.length === 1 ? 'book' : 'books'}, ${num(listPages)} pages${fc.finishAll ? `, done by ${esc(fmtShortYear(fc.finishAll, yearOf(today)))}` : ''}.</div>` : '<div>Your list is empty.</div>'}
+    </div>
+  </section>`;
+
+  html += details(ctx, fc);
+  return html;
+}
+
+function shelves(ctx, books, width) {
+  const { lib, ui } = ctx;
+  const rows = wrapRows(books, width, spineSpace);
+  return rows.map((r) => `<div class="shelf-row" style="height:128px">${r.map((b) => spine(lib, b, { selected: ui.selected === b.id })).join('')}</div>${plank()}`)
+    .join('<div class="shelf-gap"></div>');
+}
+
+function details(ctx, fc) {
+  const { lib, ui, today } = ctx;
+  const b = ui.selected && lib.books[ui.selected];
+  if (!b) return `<p class="pad hint mt">Tap a spine to see the book.</p>`;
+  const y = yearOf(today);
+  let kicker, line, acts;
+  const link = (act, label, cls = '') => `<button class="link ${cls}" data-act="${act}" data-id="${esc(b.id)}">${label}</button>`;
+  const dot = '<span class="dot" aria-hidden="true">·</span>';
+  if (b.status === 'reading') {
+    const pct = Math.round((pagesDone(b) / b.pages) * 100);
+    const f = fc.byId[b.id];
+    kicker = `reading · ${pct}%`;
+    line = `page ${pagesDone(b)} of ${b.pages} · ${b.pages - pagesDone(b)} to go${f && f.finish ? ` · done by ${fmtShortYear(f.finish, y)}` : ''}`;
+    acts = [link('log', 'Log pages'), link('finish', 'Finished it'), link('open-book', 'Details', 'quiet')];
+  } else if (b.status === 'list') {
+    const i = lib.listOrder.indexOf(b.id);
+    const f = fc.byId[b.id];
+    kicker = `list · number ${i + 1}`;
+    line = `${i === 0 ? 'next up' : `after ${lib.books[lib.listOrder[i - 1]]?.title || ''}`}${f && f.finish ? ` · done by ${fmtShortYear(f.finish, y)}` : ''}`;
+    acts = [link('start', 'Start reading'), link('to-pile', 'Reorder in the pile'), link('open-book', 'Details', 'quiet')];
+  } else {
+    const d = daysToFinish(b);
+    kicker = `finished · ${fmtShortYear(b.finishedAt, y)}`;
+    line = `${b.rating ? stars(b.rating) : 'not rated yet'}${d ? ` · read in ${words(d)} ${d === 1 ? 'day' : 'days'}` : ''}`;
+    acts = [link('rate', b.rating ? 'Change rating' : 'Rate it'), link('open-book', 'Details', 'quiet')];
+  }
+  return `
+  <section class="pad mt" aria-live="polite">
+    <div style="border-top:1px solid var(--ink);padding-top:8px">
+      <div class="sc muted" style="font-size:14px">${esc(kicker)}</div>
+      <div class="row"><span class="h2" style="overflow:hidden;text-overflow:ellipsis">${esc(b.title)}</span><span style="flex-shrink:0">${num(b.pages)} pp</span></div>
+      <div class="muted" style="font-size:15px">${esc([b.author, line].filter(Boolean).join(' · '))}</div>
+      <div class="links mt-s">${acts.join(dot)}</div>
+    </div>
+  </section>`;
+}
+
+export const actions = {
+  older(id, ctx) { ctx.ui.showOlder = !ctx.ui.showOlder; ctx.render(); },
+};
