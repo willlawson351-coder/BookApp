@@ -4,7 +4,7 @@
 > when a decision changes. Section numbers are referenced from commits and code comments
 > (e.g. "see STRATEGY §5.2").
 
-**Status:** Draft v0.4 — 29 Nov 2026 · no app code yet · mock-ups v1 ready for feedback (§8.1)
+**Status:** Draft v0.5 — 29 Nov 2026 · no app code yet · palette chosen; full clickable mock-up v2 under review (§8.1)
 
 ---
 
@@ -213,23 +213,35 @@ security and easy to lose).
 ## 8. Design direction
 
 Based on the reference screenshot (the charter-tracking app), **minus the dark navy band**.
-**Preferred colour direction: light green** (replacing the navy). The exact palette, and
-where the green goes (header band, background tint, accents), is settled in the
-**mock-ups stage (§8.1 / M0.5)**. The values below are placeholders until then.
+**Chosen palette: Sage (option A), a shade darker** (picked 29 Nov 2026 from three light greens).
+A sage-green band sits at the top of each screen, on a pale sage background, with deep-green accents.
+
+| Token | Value | Used for |
+|---|---|---|
+| `band` | `#C7DAC3` | Header band at the top of each screen |
+| `bg` | `#EEF3EC` | Page background |
+| `surface` | `#FFFFFF` | Cards, tiles, sheets |
+| `ink` | `#18201A` | Main text, selected toggle fill |
+| `muted` / `bandMuted` | `#55605A` / `#3D4E40` | Labels and secondary text (on page / on band) |
+| `line` | `#D9E1D6` | Hairline dividers |
+| `accent` | `#245A38` | Bars, progress, primary buttons, "ahead" |
+| `accentSoft` | `#DDE9DA` | Tags, highlighted days |
+| `track` / `bandTrack` | `#DCE4D8` / `#A9C3A5` | Grey-green tracks behind bars |
+| `warn` / `warnSoft` | `#A3421A` / `#F6E4DA` | "Behind", delete (always with words) |
 
 | Element | Treatment |
 |---|---|
-| Background | Light, with **light green** as the lead colour (header band and/or tint, decided in mock-ups); no dark navy band |
+| Background | Sage band at the top of each screen over a pale sage page (tokens above); no dark navy band |
 | Cards / tiles | White, hairline dividers between tiles, very soft shadow |
 | Headings & big numbers | **Times New Roman** (your choice). It's already installed on iPhones, Macs and Windows, so there's nothing to download; Georgia is the fallback |
 | Labels | Small uppercase sans with wide letter-spacing (e.g. "PAGES TODAY") |
 | Body | Clean sans (*Inter*) |
 | Ink | Near-black charcoal (≈ `#1C1F24`), not navy |
-| Accent | A deeper green in the same family as the light green, for bars, progress and the selected state (must stay readable on the light green) |
+| Accent | Deep green `#245A38` for bars, progress and primary buttons |
 | Tracks | Light grey (≈ `#E6E8EC`) behind progress bars and chart columns |
 | Warnings / "behind" | Rust orange text (≈ `#B4471B`), always with words, never colour alone |
 | Toggles | Rectangular outlined buttons; the selected one is filled (ink background, white text) |
-| Dark mode | Follows the phone's setting; charcoal (not navy) surfaces, same teal stepped lighter |
+| Dark mode | Follows the phone's setting; charcoal (not navy) surfaces, the same greens stepped lighter |
 
 Exact colours are to be confirmed against contrast checks during the build.
 
@@ -243,6 +255,10 @@ become the design tokens used in M1.
 design canvas, private to the owner. It holds three palettes of the same prototype: A Sage, B Mint,
 C Pistachio. The sample data sets "today" to 29 Nov 2026.
 
+**Mock-ups v2 (29 Nov 2026), same link:** a single full-screen prototype in darker Sage, with every
+control working. That covers sign-in/out, log → finish → rate, editing/deleting books, adding
+past reads, editing/deleting goals, week start, export/import and per-day targets.
+
 ---
 
 ## 9. Build plan (milestones)
@@ -252,7 +268,7 @@ Each milestone is committed and pushed separately, and this doc is updated as de
 | M | Scope | Done when |
 |---|---|---|
 | **M0** | This strategy doc | Agreed (open questions answered) |
-| **M0.5** | Mock-ups (§8.1): key screens in light-green palette variants | A palette and layout chosen; tokens recorded in §8 |
+| **M0.5** | Mock-ups (§8.1): key screens in light-green palette variants | ✅ Palette chosen (Sage, darker); v2 full clickable prototype under review |
 | **M1** | Skeleton: PWA shell, tabs, design system (fonts, colours, tiles, toggles), local storage, export/import | Installs to home screen; empty states look right on a phone |
 | **M2** | Books: add/edit/delete, statuses, look-up, ordered Up next with drag + forecasts, log pages, finish flow | Can run a real reading list end to end |
 | **M3** | Pace: daily target, Today tab, ahead/behind, streak | Numbers match §5 unit tests |
