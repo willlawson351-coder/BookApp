@@ -110,20 +110,85 @@ export function pagesBetween(byDate, from, to) {
   return s;
 }
 
+/**
+ * A day off is a day whose target you've set to zero (STRATEGY §8.8). Unread days off don't break a
+ * streak and don't add to it; a page read on a day off still counts.
+ */
+function isDayOff(settings, d) {
+  return !!settings && dayTarget(settings, d) === 0;
+}
+
 /** Days in a row with reading, ending today (or yesterday if nothing is logged yet today). */
-export function currentStreak(byDate, today) {
+export function currentStreak(byDate, today, settings = null) {
   let d = (byDate.get(today) || 0) > 0 ? today : addDays(today, -1);
   let n = 0;
-  while ((byDate.get(d) || 0) > 0) { n++; d = addDays(d, -1); }
+  for (let guard = 0; guard < 4000; guard++) {
+    if ((byDate.get(d) || 0) > 0) n++;
+    else if (!isDayOff(settings, d)) break;
+    d = addDays(d, -1);
+  }
   return n;
 }
 
-export function longestStreak(byDate, from, to) {
-  let best = 0, run = 0;
+export function longestStreak(byDate, from, to, settings = null) {
+  return longestRun(byDate, from, to, settings).days;
+}
+
+/** The longest run of reading days between two dates: { days, from, to }. */
+export function longestRun(byDate, from, to, settings = null) {
+  let best = { days: 0, from: null, to: null };
+  let run = 0, start = null;
   for (const d of range(from, to)) {
-    if ((byDate.get(d) || 0) > 0) { run++; best = Math.max(best, run); } else run = 0;
+    if ((byDate.get(d) || 0) > 0) {
+      if (!run) start = d;
+      run++;
+      if (run > best.days) best = { days: run, from: start, to: d };
+    } else if (!isDayOff(settings, d)) run = 0;
   }
   return best;
+}
+
+export const STREAK_MILESTONES = [7, 14, 30, 50, 100, 200, 365, 500, 1000];
+
+/**
+ * Everything the campfire needs. state:
+ *  'lit'     read today (or today is a day off and the run is alive)
+ *  'waiting' the run is alive but today's pages aren't in yet
+ *  'out'     the run has ended
+ *  'none'    nothing has ever been read
+ * tier: 0 kindling (1–6 days) · 1 fire (7–29) · 2 bonfire (30+)
+ */
+export function streakInfo(lib, today) {
+  const byDate = pagesByDate(lib);
+  const settings = lib.settings;
+  const readToday = (byDate.get(today) || 0) > 0;
+  const current = currentStreak(byDate, today, settings);
+  const dates = [...byDate.keys()].filter((d) => byDate.get(d) > 0).sort();
+  let state;
+  if (!dates.length) state = 'none';
+  else if (readToday) state = 'lit';
+  else if (current > 0) state = isDayOff(settings, today) ? 'lit' : 'waiting';
+  else state = 'out';
+  // the first reading day of the current run
+  let since = null;
+  if (current > 0) {
+    let d = readToday ? today : addDays(today, -1);
+    for (let guard = 0; guard < 4000; guard++) {
+      if ((byDate.get(d) || 0) > 0) since = d;
+      else if (!isDayOff(settings, d)) break;
+      d = addDays(d, -1);
+    }
+  }
+  const best = dates.length ? longestRun(byDate, dates[0], today, settings) : { days: 0, from: null, to: null };
+  const next = STREAK_MILESTONES.find((m) => m > current) || null;
+  const yearFrom = startOfYear(today);
+  const readingDaysThisYear = dates.filter((d) => d >= yearFrom && d <= today).length;
+  return {
+    state, current, since, best, readingDaysThisYear,
+    tier: current >= 30 ? 2 : current >= 7 ? 1 : 0,
+    nextMilestone: next, toNext: next ? next - current : null,
+    lastRead: dates.length ? dates[dates.length - 1] : null,
+  };
 }
 
 /** Average pages a day over the last `days` days, today included. */
@@ -348,7 +413,7 @@ export function summary(lib, from, to, today) {
     avgLength: books.length ? books.reduce((s, b) => s + b.pages, 0) / books.length : 0,
     avgRating: rated.length ? rated.reduce((s, b) => s + b.rating, 0) / rated.length : null,
     avgDays: durations.length ? durations.reduce((a, b) => a + b, 0) / durations.length : null,
-    longestStreak: longestStreak(byDate, from, end),
+    longestStreak: longestStreak(byDate, from, end, lib.settings),
   };
 }
 

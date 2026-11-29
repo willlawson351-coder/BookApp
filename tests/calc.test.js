@@ -134,3 +134,43 @@ test('words for headlines', () => {
   assert.equal(words(880), 'eight hundred and eighty');
   assert.equal(words(1234), '1,234');
 });
+
+test('streaks: lit, waiting, out, and days off bridge a run', () => {
+  const book = { id: 'a', pages: 900, status: 'reading', currentPage: 0 };
+  const day = (date, pages) => ({ date, bookId: 'a', pages });
+  // read 25, 26, 27 Nov; 28 Nov set as a day off; today is 29 Nov
+  const l = lib([book], [day('2026-11-25', 10), day('2026-11-26', 10), day('2026-11-27', 10)], { dailyTarget: 30, targetOverrides: { '2026-11-28': 0 } });
+  let s = c.streakInfo(l, '2026-11-29');
+  assert.equal(s.state, 'waiting');
+  assert.equal(s.current, 3, 'the day off bridges the run');
+  assert.equal(s.since, '2026-11-25');
+  l.log.x = { id: 'x', ...day('2026-11-29', 5) };
+  s = c.streakInfo(l, '2026-11-29');
+  assert.equal(s.state, 'lit');
+  assert.equal(s.current, 4);
+  assert.equal(s.nextMilestone, 7);
+  assert.equal(s.toNext, 3);
+  assert.equal(s.tier, 0);
+  // without the day off, the gap breaks it
+  l.settings.targetOverrides = {};
+  s = c.streakInfo(l, '2026-11-29');
+  assert.equal(s.current, 1);
+  assert.equal(s.best.days, 3);
+  assert.equal(s.best.from, '2026-11-25');
+  // two days later with nothing read: out
+  s = c.streakInfo(l, '2026-12-01');
+  assert.equal(s.state, 'out');
+  assert.equal(s.current, 0);
+  assert.equal(c.streakInfo(lib([book]), '2026-11-29').state, 'none');
+});
+
+test('streak tiers: kindling, fire, bonfire', () => {
+  const book = { id: 'a', pages: 9000, status: 'reading', currentPage: 0 };
+  const log = [];
+  for (let i = 0; i < 40; i++) log.push({ date: `2026-10-${String(i + 1).padStart(2, '0')}`, bookId: 'a', pages: 5 });
+  const l = lib([book], log.filter((e) => /^2026-10-(0[1-9]|[12]\d|3[01])$/.test(e.date)));
+  const s = c.streakInfo(l, '2026-10-31');
+  assert.equal(s.current, 31);
+  assert.equal(s.tier, 2);
+  assert.equal(c.streakInfo(l, '2026-10-31').readingDaysThisYear, 31);
+});

@@ -116,7 +116,7 @@ function contents(ctx) {
   const byDate = pagesByDate(lib);
   const rows = [
     ['pace', 'Pace', `${s.perDay.toFixed(1)} a day`],
-    ['rhythm', 'Rhythm', per.current ? `${words(currentStreak(byDate, today))}-day streak` : `best run ${s.longestStreak} days`],
+    ['rhythm', 'Rhythm', per.current ? `${words(currentStreak(byDate, today, lib.settings))}-day streak` : `best run ${s.longestStreak} days`],
     ['genres', 'Genres', g.length ? `mostly ${g[0].genre.toLowerCase()}` : '—'],
     ['shelf', 'The shelf', `${nBooks} ${nBooks === 1 ? 'book' : 'books'}`],
     ['year', 'Reading year', per.current && fc.finishAll ? `list done by ${fmtShortYear(fc.finishAll, yearOf(today))}` : `${nBooks} books`],
@@ -128,7 +128,7 @@ function contents(ctx) {
   // the numbers
   const items = [
     ['Pages a day', s.perDay.toFixed(1)],
-    per.current ? ['Days in a row', String(currentStreak(byDate, today))] : null,
+    per.current ? ['Days in a row', String(currentStreak(byDate, today, lib.settings))] : null,
     ['Best run', `${s.longestStreak} ${s.longestStreak === 1 ? 'day' : 'days'}`],
     ['Average rating', s.avgRating ? `${s.avgRating.toFixed(1)} ★` : '—'],
     ['Longest book', s.longest ? `${s.longest.title}, ${num(s.longest.pages)}` : '—'],
@@ -298,8 +298,8 @@ function rhythm(ctx) {
   const vols = order.map((d) => ({ label: weekdayShort(d), pages: Math.round(avgs[d]), genre: null }));
   html += volumes(ctx, vols, 'the week, average pages', 110, { target: lib.settings.dailyTarget, values: true });
   const lowDays = order.filter((d) => avgs[d] < lib.settings.dailyTarget).map((d) => weekdayShort(d));
-  const streak = currentStreak(byDate, today);
-  const best = longestStreak(byDate, `${y}-01-01`, end);
+  const streak = currentStreak(byDate, today, lib.settings);
+  const best = longestStreak(byDate, `${y}-01-01`, end, lib.settings);
   html += `<p class="pad prose mt">${lowDays.length && lowDays.length < 7 ? `${esc(lowDays.join(', '))} ${lowDays.length === 1 ? 'falls' : 'fall'} short of ${esc(words(lib.settings.dailyTarget))}. ` : ''}${per.current
     ? `You're on a <span class="good">${esc(words(streak))}-day streak</span>, and your best run this year was ${esc(words(best))} days.`
     : `Your best run in ${y} was ${esc(words(best))} days.`}</p>`;

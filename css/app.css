@@ -354,3 +354,24 @@ nav.tabs a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--
 .book-cover.small .frame { inset: 4px 4px 4px 7px; }
 .book-head { display: flex; gap: 16px; align-items: flex-end; }
 .book-head .txt { flex: 1; min-width: 0; }
+
+/* the streak campfire */
+.campfire { display: block; overflow: visible; }
+@keyframes cf-flicker { 0%,100% { transform: scale(1,1) skewX(0deg); } 25% { transform: scale(0.96,1.04) skewX(-2deg); } 50% { transform: scale(1.03,0.97) skewX(1.5deg); } 75% { transform: scale(0.98,1.02) skewX(-1deg); } }
+@keyframes cf-pulse { 0%,100% { opacity: 0.8; } 50% { opacity: 1; } }
+@keyframes cf-rise { 0% { transform: translateY(0); opacity: 0.6; } 100% { transform: translateY(-14px); opacity: 0; } }
+.campfire .cf-flame, .campfire .cf-flame2 { transform-box: fill-box; transform-origin: 50% 100%; animation: cf-flicker 1.6s ease-in-out infinite; }
+.campfire .cf-flame2 { animation-duration: 1.1s; animation-direction: reverse; }
+.campfire .cf-glow { animation: cf-pulse 2.4s ease-in-out infinite; }
+.campfire .cf-spark, .campfire .cf-smoke { animation: cf-rise 1.8s ease-out infinite; }
+.campfire .cf-spark2, .campfire .cf-smoke2 { animation: cf-rise 2.3s ease-out 0.6s infinite; }
+@media (prefers-reduced-motion: reduce) { .campfire * { animation: none !important; } }
+.streak-btn { background: none; border: 0; padding: 4px 0 0 0; display: flex; flex-direction: column; align-items: center; gap: 2px; flex-shrink: 0; min-width: 64px; color: var(--ink); }
+.streak-btn .n { font-size: 15px; white-space: nowrap; line-height: 1.1; }
+.streak-btn .n b { font-weight: normal; font-size: 22px; }
+.streak-btn .n i { color: var(--muted); }
+.streak-strip { display: flex; align-items: flex-end; gap: 3px; height: 46px; margin-top: 6px; }
+.streak-strip span { flex: 1; border-radius: 1px 1px 0 0; }
+.streak-strip .off { border: 1px dashed var(--ochre); height: 34px; border-radius: 0; }
+.streak-strip .miss { height: 3px; background: #A89A85; }
+.streak-strip .today-empty { height: 30px; border: 1px dashed #A89A85; border-radius: 0; }
