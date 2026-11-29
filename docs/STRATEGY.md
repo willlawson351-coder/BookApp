@@ -1,0 +1,274 @@
+# BookApp — Strategy
+
+> The plan for the book-tracking app. Read this before building anything, and update it
+> when a decision changes. Section numbers are referenced from commits and code comments
+> (e.g. "see STRATEGY §5.2").
+
+**Status:** Draft v0.2 — 29 Nov 2026 · nothing built yet · next step: answer §10, then mock-ups (§8.1)
+
+---
+
+## 1. What this app is for
+
+A personal reading tracker, used mostly on a phone, that answers four questions at a glance:
+
+1. **Am I on pace?** How many pages a day am I reading, and am I ahead of or behind what I planned?
+2. **What am I reading next?** An ordered "up next" list that is quick to rearrange.
+3. **Can I hit this goal?** e.g. "these 4 books in January": how many pages a day, and how often must I finish a book?
+4. **What have I been reading?** Analytics by genre, pages per day, books per month, etc.
+
+Page counts drive everything. Every book carries its page count clearly, and goals, pace and
+forecasts are all computed in pages.
+
+### Non-goals (for now)
+- Social features, sharing, reviews for other people
+- A book catalogue/recommendation engine
+- Native iOS/Android apps (a home-screen web app covers this; see §7)
+
+---
+
+## 2. Features
+
+### 2.1 MVP (version 1)
+
+| # | Feature | What it does |
+|---|---------|--------------|
+| F1 | **Book records** | Title, author, **pages** (prominent on every card), genre, status, dates started/finished, current page, rating, notes, cover. |
+| F2 | **Statuses** | *Up next* (the reading list) → *Reading* → *Finished*. Also *Abandoned* (kept for stats, excluded from goals). |
+| F3 | **Ordered reading list** | "Up next" is an explicit order. Reorder by drag handle (touch-friendly), plus "Move to top" / "Move to bottom" actions. Each row shows pages, a running page total, and an **estimated finish date** at your daily target (§5.4). |
+| F4 | **Log reading** | From a book: "I'm now on page ___" or "+ ___ pages", for today by default (date can be changed for catch-up). Finishing a book logs the remaining pages and asks for a rating. |
+| F5 | **Pages-per-day tracker** | A daily page target (setting). Home shows today's pages vs target, the streak, and month-to-date **ahead/behind** (§5.1). |
+| F6 | **Goals** | Pick books + a date range ("Jan 1–31"). The app shows total pages, **pages/day needed**, **a book every N days**, and live **ahead/behind** plus a projected finish date (§5.2). |
+| F7 | **Analytics** | Period toggle (Last 30 days / This year / All time / a specific year). Stat tiles + charts: by genre, pages per day, books per month, weekday pattern (§6). |
+| F8 | **Basic account & sync** | Email + password sign-in so the same library opens on any device. Works fully offline/without an account; sync is optional (§7.3). |
+| F9 | **Backup** | Export/import the whole library as a JSON file. Doesn't depend on the account working. |
+| F10 | **Look up a book** | Search by title or ISBN (Open Library, free, no key) to fill author, page count and cover. Genre stays manual (Open Library's subjects are too noisy). |
+| F11 | **Add past reads** | Add a book you've already finished with start/finish dates; its pages are spread across those days so pages-per-day stats aren't distorted (§5.5). |
+
+### 2.2 Later (version 2+ candidates)
+- Yearly targets ("40 books in 2027", "15,000 pages in 2027") with the same ahead/behind treatment
+- Goal templates: "next N books from the list by date X"
+- Reading sessions with time → reading speed (pages/hour)
+- Import from Goodreads/StoryGraph CSV
+- Series tracking, re-reads, formats (print/ebook/audio — audio would need minutes, not pages)
+- Reminders/notifications
+
+---
+
+## 3. Screens (phone-first)
+
+Bottom tab bar with five tabs. On a wide screen the same tabs move to a top bar, as in the reference design.
+
+| Tab | Contents |
+|-----|----------|
+| **Today** | Today's pages vs target (big serif number) · streak · "This month" pace card (ahead/behind) · active goals with their ahead/behind · currently-reading cards with progress bars and a **Log** button |
+| **Books** | Segmented toggle: *Reading* / *Up next* / *Finished*. Up next is the draggable ordered list with forecasts. Finished is sorted by finish date. **+ Add book** button. |
+| **Goals** | Active, upcoming and past goals. Create a goal: name, date presets (this month / next month / custom), tick books from Reading + Up next (in list order), with a live preview of pages/day needed. |
+| **Stats** | Period toggle in one row at the top · stat-tile grid · charts (§6) |
+| **Me** | Account (sign in/out, sync status) · settings (daily page target, week start) · export/import |
+
+Book detail/edit and "log pages" open as bottom sheets (thumb-reachable on a phone).
+
+---
+
+## 4. Data model
+
+The library is one JSON document, stored on the device and (if signed in) synced.
+
+```text
+Library
+  books[]      { id, title, author, pages, genre, status, currentPage,
+                 addedAt, startedAt, finishedAt, rating (0–5, halves?), notes,
+                 coverUrl, isbn, updatedAt }
+  upNextOrder  [bookId, …]           // the ordered reading list
+  log[]        { id, date (YYYY-MM-DD), bookId, pages, updatedAt }
+  goals[]      { id, name, start, end, bookIds[], updatedAt }
+  settings     { dailyTarget, weekStartsOn, updatedAt }
+  deleted      { [id]: deletedAt }   // tombstones, so deletions sync
+```
+
+- **The log is the source of truth for "pages read on a day".** Progress on a book changes
+  `currentPage` *and* appends a log entry with the difference. Corrections may be negative.
+- Dates are stored as local calendar dates (`YYYY-MM-DD`), not timestamps, so "today" never
+  shifts with time zones.
+- Every record has `updatedAt`, which makes merging two devices' copies possible (§7.3).
+
+---
+
+## 5. Calculations
+
+All "ahead/behind" figures compare against what you should have read **by the end of
+yesterday**. Today is a day still in progress, so you start each morning on track, and
+anything you read today puts you ahead. "Days left" includes today.
+
+### 5.1 Daily target pace (Today tab)
+- `read` = pages logged from the 1st of the month to today
+- `expected` = `dailyTarget × completed days this month` (days before today)
+- `ahead/behind` = `read − expected` pages, also shown as days: `÷ dailyTarget`
+
+### 5.2 Goal pace
+For a goal with books *B*, start *S*, end *E*, on day *T*:
+
+| Figure | Formula |
+|---|---|
+| Total pages | Σ pages of B |
+| Done | Σ per book: finished → pages; otherwise currentPage |
+| Remaining | Total − Done |
+| Total days | E − S + 1 |
+| Completed days | clamp(T − S, 0, Total days) |
+| Expected so far | Total × Completed days ÷ Total days |
+| **Ahead / behind** | Done − Expected (pages), and ÷ planned pace (days) |
+| Planned pace | Total ÷ Total days (pages/day) |
+| **Needed from now** | Remaining ÷ days left (incl. today) |
+| **A book every…** | Total days ÷ number of books |
+| Actual pace | pages logged on B since S ÷ days elapsed |
+| Projected finish | T + Remaining ÷ Actual pace |
+
+**Worked example:** 4 books totalling 1,280 pages, 1–31 January.
+Planned pace = 1,280 ÷ 31 = **41.3 pages/day**, **a book every 7.8 days**.
+On 10 January you've read 300 pages. Expected through 9 Jan = 1,280 × 9 ÷ 31 = 372,
+so you're **72 pages behind (≈1.7 days)**. To finish on time you now need
+980 ÷ 22 = **44.5 pages/day**.
+
+Goal states: *Upcoming* (before S), *On track* (within ±½ day), *Ahead*, *Behind*,
+*Done* (remaining = 0), *Missed* (after E with pages left).
+
+### 5.3 Pages-per-day analytics
+- Average per day over a period = pages logged ÷ days in the period (up to today)
+- Average per *reading* day = pages ÷ days with > 0 pages
+- Streak = consecutive days with > 0 pages, ending today (or yesterday, if nothing logged yet today)
+
+### 5.4 Reading-list forecast
+Walk the list in order: currently-reading books' remaining pages first, then each Up next
+book. Keep a running total. Estimated finish of book *n* = today + running total ÷ daily target.
+
+### 5.5 Past reads
+When a finished book is added with start and finish dates, its pages are split evenly across
+those days as log entries (whole numbers, remainder on the last days). With only a finish
+date, all pages go on that day.
+
+---
+
+## 6. Analytics (Stats tab)
+
+**Stat tiles** (2 columns on a phone, 3 on wider screens): pages read · books finished ·
+avg pages/day · avg per reading day · best day · current streak · avg book length ·
+avg days to finish · avg rating.
+
+**Charts:**
+1. **Pages by month vs target**: the reference-design treatment. A light grey track at
+   the monthly target height, with a teal fill for pages actually read. The value sits above
+   each bar. (For "Last 30 days" the same chart shows days instead of months.)
+2. **By genre**: horizontal bars, sorted largest first. Toggle between *books finished* and
+   *pages read*. Average rating shown beside each genre.
+3. **Books finished per month**: simple columns.
+4. **Reading by weekday**: average pages for each weekday.
+
+Chart rules (from the data-viz method we're following): a single accent colour, so no rainbow
+of genres; thin bars with rounded tops; tap a bar for a tooltip; no dual axes; values as text,
+not colour alone; colours checked for contrast in light *and* dark mode.
+
+---
+
+## 7. Technical approach
+
+### 7.1 Stack
+- **Plain HTML, CSS and JavaScript modules: no build step.** Easy to read, edit and host.
+- Libraries copied into the repo (`vendor/`), so the app doesn't depend on a CDN:
+  SortableJS (touch drag-to-reorder) and supabase-js (accounts/sync).
+- Calculations in their own module with **unit tests** (Node's built-in test runner), so
+  the maths in §5 is verified, not eyeballed.
+
+### 7.2 Phone app behaviour (PWA)
+- Web app manifest + icons → "Add to Home Screen" on iPhone and Android, full-screen, own icon
+- Service worker → opens and works offline; changes sync when back online
+- Respects safe areas (notch/home bar), 44px+ tap targets, bottom sheets
+
+### 7.3 Account & sync: "really basic"
+**Recommendation: Supabase** (free tier: hosted Postgres + email/password login).
+- One table: `libraries (user_id, data jsonb, updated_at)`, locked down so each user can
+  only read and write their own row (row-level security).
+- The device keeps working from its local copy. When signed in, it pulls on open/focus and
+  pushes a few seconds after any change.
+- **Merging, not overwriting:** if two devices both changed things, records are merged
+  by id, and the newer `updatedAt` wins per record. Deletions are carried by tombstones. So
+  logging pages on your phone and adding a book on your laptop doesn't lose either change.
+- Setup you'd do once (~10 min): create a free Supabase project, run one SQL file, and paste
+  the project URL + public key into `js/config.js`. Step-by-step guide will be in the README.
+
+*Alternatives considered:* Firebase (similar effort, Google account); a custom server
+(more to host and maintain); a sync code/passphrase with no login (simpler, but weaker
+security and easy to lose).
+
+### 7.4 Hosting
+**GitHub Pages** from this repo: free, HTTPS (needed for PWA). URL would be
+`https://<username>.github.io/BookApp/`.
+
+---
+
+## 8. Design direction
+
+Based on the reference screenshot (the charter-tracking app), **minus the dark navy band**.
+**Preferred colour direction: light green** (replacing the navy). The exact palette, and
+where the green goes (header band, background tint, accents), is settled in the
+**mock-ups stage (§8.1 / M0.5)**. The values below are placeholders until then.
+
+| Element | Treatment |
+|---|---|
+| Background | Light, with **light green** as the lead colour (header band and/or tint, decided in mock-ups); no dark navy band |
+| Cards / tiles | White, hairline dividers between tiles, very soft shadow |
+| Headings & big numbers | Serif display face (e.g. *Newsreader* or *Fraunces*), self-hosted for offline use |
+| Labels | Small uppercase sans with wide letter-spacing (e.g. "PAGES TODAY") |
+| Body | Clean sans (*Inter*) |
+| Ink | Near-black charcoal (≈ `#1C1F24`), not navy |
+| Accent | A deeper green in the same family as the light green, for bars, progress and the selected state (must stay readable on the light green) |
+| Tracks | Light grey (≈ `#E6E8EC`) behind progress bars and chart columns |
+| Warnings / "behind" | Rust orange text (≈ `#B4471B`), always with words, never colour alone |
+| Toggles | Rectangular outlined buttons; the selected one is filled (ink background, white text) |
+| Dark mode | Follows the phone's setting; charcoal (not navy) surfaces, same teal stepped lighter |
+
+Exact colours are to be confirmed against contrast checks during the build.
+
+### 8.1 Mock-ups
+Before any app code: static, phone-sized mock-ups of the key screens (Today, Books/Up next,
+Goal detail, Stats) filled with realistic sample data, shown in **2–3 light-green palette
+variants** side by side. You pick a direction, and the chosen colours, fonts and spacing then
+become the design tokens used in M1. Mock-ups live in `docs/mockups/`.
+
+---
+
+## 9. Build plan (milestones)
+
+Each milestone is committed and pushed separately, and this doc is updated as decisions change.
+
+| M | Scope | Done when |
+|---|---|---|
+| **M0** | This strategy doc | Agreed (open questions answered) |
+| **M0.5** | Mock-ups (§8.1): key screens in light-green palette variants | A palette and layout chosen; tokens recorded in §8 |
+| **M1** | Skeleton: PWA shell, tabs, design system (fonts, colours, tiles, toggles), local storage, export/import | Installs to home screen; empty states look right on a phone |
+| **M2** | Books: add/edit/delete, statuses, look-up, ordered Up next with drag + forecasts, log pages, finish flow | Can run a real reading list end to end |
+| **M3** | Pace: daily target, Today tab, ahead/behind, streak | Numbers match §5 unit tests |
+| **M4** | Goals: create/edit, pace, projections, states | Worked example in §5.2 reproduced exactly |
+| **M5** | Stats tab: tiles + four charts, period toggle | Checked in light and dark on a phone-sized screen |
+| **M6** | Account & sync (Supabase), merge logic, setup guide | Two browsers stay in sync, including offline edits |
+| **M7** | Polish & deploy to GitHub Pages | Live URL works on your phone |
+
+Testing throughout: unit tests for the calculations and merging, plus automated phone-sized
+browser screenshots of each screen.
+
+---
+
+## 10. Open questions (need your call)
+
+1. ~~**Header colour.**~~ *Answered: light green (not navy). Exact shades to be decided in the mock-ups (§8.1).*
+2. **Accounts.** Is Supabase email + password OK, given it means you create a free Supabase
+   project once? Or would you prefer something else?
+3. **Genres.** Free text with suggestions, or a fixed list you pick from? Can a book have
+   more than one genre (e.g. "Fiction" + "Sci-fi")?
+4. **Ratings.** Out of 5 stars, and are half stars allowed?
+5. **Goal progress.** If a book in a goal was already half-read before the goal started,
+   should those earlier pages count toward the goal? (Default: yes, the goal is "finish
+   these books".)
+6. **Daily target.** One fixed number (e.g. 30 pages/day), or different targets for
+   weekdays vs weekends?
+7. **Ahead/behind period on Today.** Month-to-date (default), week-to-date, or year-to-date?
