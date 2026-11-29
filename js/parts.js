@@ -47,11 +47,16 @@ export function spine(lib, book, opts = {}) {
     aria-pressed="${opts.selected ? 'true' : 'false'}" aria-label="${esc(label)}"
     style="width:${w}px;height:${h}px;background:${col.bg};color:${col.ink}">
     <span class="band"></span>
-    ${pct !== null ? `<span class="fill" style="height:${pct}%"></span>` : ''}
+    ${pct !== null ? `<span class="fill" style="height:${pct}%;background:${fillTone(col)}"></span>` : ''}
     <span class="title" style="font-size:${fs}px;line-height:${w}px">${esc(shortTitle(book.title))}</span>
     ${foot ? `<span class="foot">${esc(foot)}</span>` : ''}
     ${opts.selected ? '<span class="ribbon"></span>' : ''}
   </button>`;
+}
+
+/** The read part of a book: darker under white titles, lighter under dark ones, so text only gets clearer. */
+export function fillTone(col) {
+  return col.ink.toUpperCase() === '#FFFFFF' ? 'rgba(0,0,0,0.24)' : 'rgba(255,255,255,0.32)';
 }
 
 export function plank() {
@@ -88,7 +93,7 @@ export function flatBook(lib, book, { width, thickness, label, act = 'open-book'
       aria-label="${esc(`${book.title}, ${book.pages} pages${pct ? `, ${pct}% read` : ''}`)}"
       style="width:${width}px;height:${th}px">
     <span class="cover" style="background:${col.bg};color:${col.ink}">
-      ${pct ? `<span class="read" style="width:${pct}%"></span>` : ''}
+      ${pct ? `<span class="read" style="width:${pct}%;background:${fillTone(col)}"></span>` : ''}
       <span style="font-size:${fs}px">${esc(label || book.title)}</span>
     </span>
     <span class="edge"></span>

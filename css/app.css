@@ -108,7 +108,7 @@ main:focus { outline: none; }
   -webkit-tap-highlight-color: transparent;
 }
 .spine .band { position: absolute; left: 0; right: 0; top: 5px; height: 2px; background: rgba(255,255,255,0.26); pointer-events: none; }
-.spine .fill { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(255,255,255,0.22); pointer-events: none; }
+.spine .fill { position: absolute; left: 0; right: 0; bottom: 0; pointer-events: none; }
 .spine .title {
   position: absolute; left: 0; right: 0; top: 11px; bottom: 6px; display: block; text-align: center;
   writing-mode: vertical-rl; font-family: var(--serif); letter-spacing: 0.02em; white-space: nowrap; overflow: hidden;
@@ -131,7 +131,7 @@ main:focus { outline: none; }
   box-shadow: inset 0 -2px 0 rgba(0,0,0,0.18), inset 0 1px 0 rgba(255,255,255,0.12);
   display: flex; align-items: center; padding: 0 12px;
 }
-.flat .cover .read { position: absolute; left: 0; top: 0; bottom: 0; background: rgba(255,255,255,0.2); pointer-events: none; }
+.flat .cover .read { position: absolute; left: 0; top: 0; bottom: 0; pointer-events: none; }
 .flat .cover span { position: relative; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: 0.02em; }
 .flat .edge {
   position: absolute; right: 0; top: 2px; bottom: 2px; width: 11px; border-radius: 0 2px 2px 0;
@@ -279,7 +279,7 @@ nav.tabs a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--
 .cal button.over { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 .cal button.over .d { color: var(--rule); }
 .cal button.today { outline: 2px solid var(--ochre); outline-offset: -2px; }
-.cal button.past { opacity: 0.6; }
+.cal button.past { background: var(--wall-deep); border-color: var(--wall-deep); }
 
 /* gantt */
 .gantt { padding: 0 16px; }

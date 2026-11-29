@@ -141,7 +141,7 @@ render();
 
 try { ctx.sync = initSync(store, { onStatus: () => { if (ctx.route.name === 'me') render(); } }); } catch (e) { console.warn('Sync unavailable', e); }
 
-if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+if (navigator.serviceWorker && location.protocol !== 'file:') {
   navigator.serviceWorker.register('sw.js').catch((e) => console.warn('Service worker failed', e));
 }
 

@@ -4,7 +4,7 @@
 > when a decision changes. Section numbers are referenced from commits and code comments
 > (e.g. "see STRATEGY §5.2").
 
-**Status:** Draft v0.9 — 29 Nov 2026 · no app code yet · Shelf world: Today C chosen; Goals and Stats drafts under review (§8.4)
+**Status:** v1.0 — 29 Nov 2026 · **the app is built** (see README) · design in §8.4–8.6 · milestones in §9
 
 ---
 
@@ -249,6 +249,22 @@ A sage-green band sits at the top of each screen, on a pale sage background, wit
 
 Exact colours are to be confirmed against contrast checks during the build.
 
+### 8.6 Built (v1.0, 29 Nov 2026)
+The real app follows §8.4–8.5, with these decisions confirmed when building:
+- **Spine colour = genre** (a book's first tag), using the validated six-colour palette from the analytics
+  canvas (`#245C92 #4E9C68 #A5452F #76509A #C2962E #A85476`). A genre keeps its colour once given one; the
+  seventh genre onwards shares a muted "other" brown.
+- **Taller = better loved** for finished books (height from the rating; unrated books stand mid-height).
+  List and reading books get a fixed natural-looking height.
+- The read part of a spine darkens under white titles and lightens under dark ones, so titles always pass
+  contrast checks.
+- **Ways into the pile:** "list ›" above the reading/list shelf, and "Reorder in the pile" on any list
+  book (arrives with that book lifted). The pile reorders by hold-and-drag (touch), drag (mouse) or arrow keys.
+- **Stats** opens on *Year in numbers* laid out as a contents page; chapters: Pace, Rhythm, Genres, The shelf,
+  Reading year. Periods: the last three years with data, plus all time where it makes sense.
+- Today's pace sentence has week / month / year words under it (month by default).
+- Muted text uses `#5F5547` on the wall for contrast; every screen and sheet passes an axe audit.
+
 ### 8.5 Library v2 and the Stats direction (29 Nov 2026)
 **Library v2 (decided):**
 - **Breadth = pages**, at one scale across the app.
@@ -357,13 +373,13 @@ Each milestone is committed and pushed separately, and this doc is updated as de
 |---|---|---|
 | **M0** | This strategy doc | Agreed (open questions answered) |
 | **M0.5** | Mock-ups (§8.1–8.4) | Shelf world: Library, List and Today chosen; Goals and Stats drafts under review; next is a full clickable prototype |
-| **M1** | Skeleton: PWA shell, tabs, design system (fonts, colours, tiles, toggles), local storage, export/import | Installs to home screen; empty states look right on a phone |
-| **M2** | Books: add/edit/delete, statuses, look-up, ordered Up next with drag + forecasts, log pages, finish flow | Can run a real reading list end to end |
-| **M3** | Pace: daily target, Today tab, ahead/behind, streak | Numbers match §5 unit tests |
-| **M4** | Goals: create/edit, pace, projections, states | Worked example in §5.2 reproduced exactly |
-| **M5** | Stats tab: tiles + four charts, period toggle | Checked in light and dark on a phone-sized screen |
-| **M6** | Account & sync (Supabase), merge logic, setup guide | Two browsers stay in sync, including offline edits |
-| **M7** | Polish & deploy to GitHub Pages | Live URL works on your phone |
+| **M1** ✅ | Skeleton: PWA shell, tabs, shelf design system, local storage, export/import | Installs to home screen; empty states look right on a phone |
+| **M2** ✅ | Books: add/edit/delete, statuses, look-up, the pile with drag + forecasts, log pages, finish flow | Can run a real reading list end to end |
+| **M3** ✅ | Pace: daily target with overrides, Today, ahead/behind, streak | Numbers match §5 unit tests |
+| **M4** ✅ | Goals: create/edit, pace, projections, states | Worked example in §5.2 reproduced exactly (unit test) |
+| **M5** ✅ | Stats: contents + five chapters | Every chapter renders on a phone-sized screen; axe audit clean |
+| **M6** ✅ (needs your Supabase project) | Account & sync, merge logic, setup guide | Two browsers stay in sync, including offline edits (tested against a stand-in server) |
+| **M7** ⏳ | Deploy to GitHub Pages | Turn on Pages (README); live URL works on your phone |
 
 Testing throughout: unit tests for the calculations and merging, plus automated phone-sized
 browser screenshots of each screen.
