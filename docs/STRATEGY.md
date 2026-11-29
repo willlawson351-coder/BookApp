@@ -4,7 +4,7 @@
 > when a decision changes. Section numbers are referenced from commits and code comments
 > (e.g. "see STRATEGY §5.2").
 
-**Status:** Draft v0.8 — 29 Nov 2026 · no app code yet · Shelf world chosen; picking a Today design (§8.4)
+**Status:** Draft v0.9 — 29 Nov 2026 · no app code yet · Shelf world: Today C chosen; Goals and Stats drafts under review (§8.4)
 
 ---
 
@@ -261,7 +261,17 @@ thickness = pages, drag to reorder). Both were described as "a big leap forward"
 nav as small-caps words. No panels, tiles or coloured header bands. Each screen must read as **one
 coherent whole** that fits the phone screen.
 
-**Today: five options under review (mock-ups v5),** all in the shelf world:
+**Today: chosen C, *the month on a shelf*.** Headline "Eighteen pages, so far today, of thirty".
+Each day of the month is a volume whose height is the pages read, with a dashed line at the target; today
+fills in ochre and future days are outlines. Then a pace sentence, the current books lying flat as in the
+pile, and "Log today's pages".
+
+**Goals (v6 draft):** the active goal's books on their own shelf with a bookend and due date, a timeline
+showing "you" against "should be here", a pace sentence, and other goals as little shelves.
+**Stats (v6 draft):** period words (30 days · 2026 · all time), a headline sentence, months as volumes
+against a target line, tags as clusters of spines (count = books) with a legend, and three key numbers.
+
+The five Today options that were considered (mock-ups v5), all in the shelf world:
 A *The desk* (reading books standing on the shelf + next three from the list) ·
 B *The bookmark* (one tall spine, a ribbon that runs to thirty pages) ·
 C *The month on a shelf* (each day a volume, height = pages, dashed line = target) ·
@@ -322,7 +332,7 @@ Each milestone is committed and pushed separately, and this doc is updated as de
 | M | Scope | Done when |
 |---|---|---|
 | **M0** | This strategy doc | Agreed (open questions answered) |
-| **M0.5** | Mock-ups (§8.1–8.4) | Shelf world chosen for Library and List; v5: five Today options under review |
+| **M0.5** | Mock-ups (§8.1–8.4) | Shelf world: Library, List and Today chosen; Goals and Stats drafts under review; next is a full clickable prototype |
 | **M1** | Skeleton: PWA shell, tabs, design system (fonts, colours, tiles, toggles), local storage, export/import | Installs to home screen; empty states look right on a phone |
 | **M2** | Books: add/edit/delete, statuses, look-up, ordered Up next with drag + forecasts, log pages, finish flow | Can run a real reading list end to end |
 | **M3** | Pace: daily target, Today tab, ahead/behind, streak | Numbers match §5 unit tests |
