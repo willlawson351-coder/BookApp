@@ -2,9 +2,9 @@
 import { esc } from '../ui.js';
 import { fmtLong, fmtDay, range, startOfMonth, endOfMonth, monthName, monthIndex } from '../dates.js';
 import {
-  pace, pagesByDate, pagesByDateBook, dayTarget, readingBooks, genreColor, genreOf, goalProgress, currentStreak, pagesDone,
+  pace, pagesByDate, pagesByDateBook, dayTarget, readingBooks, genreColor, genreOf, goalProgress, streakInfo, pagesDone,
 } from '../calc.js';
-import { flatBook, plank, emptyShelf } from '../parts.js';
+import { flatBook, plank, emptyShelf, campfire } from '../parts.js';
 import { words, Words, num } from '../words.js';
 
 export const title = () => 'Today';
@@ -19,7 +19,7 @@ export function render(ctx) {
   const byDate = pagesByDate(lib);
   const read = byDate.get(today) || 0;
   const target = dayTarget(lib.settings, today);
-  const streak = currentStreak(byDate, today);
+  const streak = streakInfo(lib, today);
   const left = Math.max(0, target - read);
 
   const headline = read === 0 ? 'Not a page yet' : `${Words(read)} ${read === 1 ? 'page' : 'pages'}`;
@@ -28,20 +28,34 @@ export function render(ctx) {
   else if (read === 0) sub = `today, of ${words(target)}`;
   else if (left === 0) sub = `today: ${words(target)} done`;
   else sub = `so far today, of ${words(target)}`;
-  const subParts = [sub];
-  if (streak > 1) subParts.push(`${words(streak)} days running`);
-
   return `
-  <header class="head">
-    <div class="label">Today · ${esc(fmtLong(today))}</div>
-    <h1 class="h1">${esc(headline)}</h1>
-    <div class="sub">${esc(subParts.join(' · '))}</div>
+  <header class="head" style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
+    <div style="min-width:0">
+      <div class="label">Today · ${esc(fmtLong(today))}</div>
+      <h1 class="h1">${esc(headline)}</h1>
+      <div class="sub">${esc(sub)}</div>
+    </div>
+    ${fireButton(streak)}
   </header>
   ${monthShelf(ctx, byDate)}
   ${paceBlock(ctx)}
   ${deskBlock(ctx)}
   ${goalLine(ctx)}
   <div class="pad mt-l"><button class="link" data-act="log">Log today's pages</button></div>`;
+}
+
+/** The streak campfire by the headline. Tap it for the streak page. */
+function fireButton(s) {
+  if (s.state === 'none') return '';
+  const n = s.current;
+  const label = s.state === 'out'
+    ? 'Streak: the fire is out. Read a page to light it again.'
+    : `Streak: ${n} ${n === 1 ? 'day' : 'days'} running${s.state === 'waiting' ? ', waiting for today\'s pages' : ''}`;
+  const caption = s.state === 'out' ? '<i>out</i>' : `<b>${n}</b> <i>${n === 1 ? 'day' : 'days'}</i>`;
+  return `<button class="streak-btn" data-act="streak" aria-label="${esc(label)}">
+    ${campfire(s.state, s.tier, 0.9)}
+    <span class="n">${caption}</span>
+  </button>`;
 }
 
 function empty() {
@@ -185,6 +199,7 @@ function goalLine(ctx) {
 }
 
 export const actions = {
+  streak(id, ctx) { import('../sheets.js').then((m) => m.streakSheet(ctx)); },
   pace(id, ctx) { ctx.ui.pacePeriod = id; ctx.render(); },
   day(id, ctx) { ctx.ui.dayPicked = ctx.ui.dayPicked === id ? null : id; ctx.render(); },
   'go-list'(id, ctx) { ctx.go('#/library'); },

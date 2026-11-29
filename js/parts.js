@@ -197,3 +197,48 @@ export function stars(r) {
   for (let i = 1; i <= 5; i++) s += i <= r ? '★' : '☆';
   return s;
 }
+
+// ---------------------------------------------------------------------------
+// The streak campfire (STRATEGY §8.8). state: lit | waiting | out; tier 0 kindling · 1 fire · 2 bonfire.
+// ---------------------------------------------------------------------------
+let fireN = 0;
+export function campfire(state = 'lit', tier = 0, size = 1) {
+  const u = `cf${++fireN}`;
+  const w = Math.round(76 * size), h = Math.round(68 * size);
+  const out = state === 'out' || state === 'none';
+  const c = out
+    ? { a: '#5C5248', b: '#4E463E', up: '#655B50', end: '#9E948A' }
+    : { a: '#6B4A32', b: '#5E4029', up: '#7A5638', end: '#C9A27A' };
+  const back = tier === 2
+    ? `<rect x="22" y="40" width="34" height="8" rx="4" fill="${c.up}" transform="rotate(-62 38 48)"/><rect x="22" y="40" width="34" height="8" rx="4" fill="${c.a}" transform="rotate(62 38 48)"/>`
+    : '';
+  const logs = `<rect x="10" y="52" width="56" height="9" rx="4.5" fill="${c.a}" transform="rotate(-14 38 56)"/>
+    <rect x="10" y="52" width="56" height="9" rx="4.5" fill="${c.b}" transform="rotate(14 38 56)"/>
+    <ellipse cx="12" cy="61" rx="3" ry="4.5" fill="${c.end}" transform="rotate(-14 38 56)"/>
+    <ellipse cx="64" cy="61" rx="3" ry="4.5" fill="${c.end}" transform="rotate(14 38 56)"/>`;
+  const stones = [6, 18, 58, 70].map((x) => `<ellipse cx="${x}" cy="64" rx="5" ry="3.2" fill="#B8AC96"/>`).join('');
+  let fl = '';
+  if (state === 'lit') {
+    const s = [0.62, 0.85, 1.12][tier] || 0.62;
+    fl = `<g transform="translate(38 56) scale(${s}) translate(-38 -56)">
+      <circle class="cf-glow" cx="38" cy="36" r="30" fill="url(#gw${u})"/>
+      <path class="cf-flame" d="M38 6 C 50 22, 56 34, 50 50 C 46 56, 30 56, 26 50 C 20 36, 28 22, 38 6 Z" fill="#A5452F"/>
+      <path class="cf-flame2" d="M38 18 C 46 28, 49 38, 45 49 C 42 54, 34 54, 31 49 C 27 38, 31 28, 38 18 Z" fill="url(#fl${u})"/>
+      <path class="cf-flame" d="M38 32 C 42 38, 43 44, 40 50 C 38 52, 36 52, 35 50 C 33 44, 34 38, 38 32 Z" fill="#FFF1C4"/>
+      <circle class="cf-spark" cx="30" cy="14" r="1.2" fill="#F2B24A"/><circle class="cf-spark2" cx="46" cy="10" r="1" fill="#F2B24A"/>
+    </g>`;
+  } else if (state === 'waiting') {
+    // embers: the run is alive, waiting for today's pages
+    fl = `<circle class="cf-glow" cx="38" cy="52" r="22" fill="url(#gw${u})"/>
+      <path class="cf-glow" d="M30 53 C 33 49, 36 50, 38 47 C 40 50, 44 49, 47 53 Z" fill="#E58A3A" opacity="0.85"/>
+      <circle class="cf-glow" cx="32" cy="55" r="2.4" fill="#F2B24A"/><circle class="cf-glow" cx="41" cy="52" r="2.8" fill="#FFB347"/><circle class="cf-glow" cx="46" cy="56" r="2" fill="#F2B24A"/>`;
+  } else if (state === 'out') {
+    fl = `<path class="cf-smoke" d="M38 48 C 34 42, 42 36, 37 29 C 33 23, 41 19, 38 12" fill="none" stroke="#A89A85" stroke-width="1.4" stroke-linecap="round"/>
+      <path class="cf-smoke2" d="M41 47 C 45 41, 38 36, 43 30" fill="none" stroke="#B8AC96" stroke-width="1.2" stroke-linecap="round"/>`;
+  }
+  return `<svg class="campfire" width="${w}" height="${h}" viewBox="0 0 76 68" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="fl${u}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#C9672A"/><stop offset="0.45" stop-color="#F2B24A"/><stop offset="1" stop-color="#FFF1C4"/></linearGradient>
+      <radialGradient id="gw${u}" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#FFD98A" stop-opacity="0.75"/><stop offset="1" stop-color="#FFD98A" stop-opacity="0"/></radialGradient>
+    </defs>${back}${fl}${logs}${stones}</svg>`;
+}

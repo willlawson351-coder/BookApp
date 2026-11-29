@@ -2,12 +2,13 @@
 import { esc, toast, openSheet, closeSheet, renderSheet, confirmSheet } from './ui.js';
 import {
   readingBooks, listBooks, pagesDone, pagesByDate, dayTarget, goalProgress, genreOf, daysToFinish, listForecast,
+  streakInfo, currentStreak, pagesByDateBook, genreColor,
 } from './calc.js';
 import { addDays, startOfMonth, endOfMonth, fmtShort, fmtShortYear, fmtLong, yearOf, isValidDate, diffDays } from './dates.js';
 import { searchBooks, suggestTags } from './lookup.js';
 import { sampleLibrary } from './sample.js';
 import { normalise } from './store.js';
-import { stars, cover } from './parts.js';
+import { stars, cover, campfire } from './parts.js';
 import { words, Words, num } from './words.js';
 
 const starButtons = (value, act = 'star') => `<div class="stars" role="group" aria-label="Rating">${[1, 2, 3, 4, 5].map((n) =>
@@ -591,3 +592,77 @@ export async function loadSample(ctx) {
 }
 
 export { suggestTags, genreOf, stars, Words };
+
+// ---------------------------------------------------------------------------
+// Your streak (tap the campfire on Today). STRATEGY §8.8.
+// ---------------------------------------------------------------------------
+const MILESTONE_NAMES = { 7: 'a week', 14: 'a fortnight', 30: 'a month', 50: 'fifty days', 100: 'a hundred days', 200: 'two hundred days', 365: 'a year', 500: 'five hundred days', 1000: 'a thousand days' };
+
+export function streakSheet(ctx) {
+  openSheet({
+    render() {
+      const lib = ctx.lib, t = ctx.today, y = yearOf(t);
+      const st = streakInfo(lib, t);
+      const byDate = pagesByDate(lib);
+      const perBook = pagesByDateBook(lib);
+      const n = st.current;
+      let h, sub;
+      if (st.state === 'out' || st.state === 'none') {
+        const last = st.lastRead ? currentStreak(byDate, st.lastRead, lib.settings) : 0;
+        h = 'The fire is out';
+        sub = st.lastRead
+          ? `Your last run was ${words(last)} ${last === 1 ? 'day' : 'days'}, ending ${fmtShortYear(st.lastRead, y)}. One page lights it again.`
+          : 'Log a page to light it.';
+      } else {
+        h = `${Words(n)} ${n === 1 ? 'day' : 'days'} running`;
+        sub = st.state === 'waiting'
+          ? 'The embers are waiting: read a page today to keep it going.'
+          : n === 1 ? 'It starts here.' : `since ${fmtLong(st.since)}`;
+      }
+      // the last fortnight, as little books
+      const days = [];
+      for (let i = 13; i >= 0; i--) days.push(addDays(t, -i));
+      const maxP = Math.max(1, ...days.map((d) => byDate.get(d) || 0));
+      const strip = days.map((d) => {
+        const p = byDate.get(d) || 0;
+        if (p > 0) {
+          const day = perBook.get(d) || {};
+          const top = Object.keys(day).sort((a, b) => day[b] - day[a])[0];
+          const col = top && lib.books[top] ? genreColor(lib, genreOf(lib.books[top])).bg : '#6B6153';
+          return `<span title="${esc(`${fmtShort(d)}: ${p} pages`)}" style="height:${Math.max(10, Math.round((p / maxP) * 42))}px;background-color:${col};box-shadow:inset -1px 0 0 rgba(0,0,0,0.2)"></span>`;
+        }
+        if (dayTarget(lib.settings, d) === 0) return `<span class="off" title="${esc(`${fmtShort(d)}: a day off`)}"></span>`;
+        if (d === t) return `<span class="today-empty" title="Today: nothing yet"></span>`;
+        return `<span class="miss" title="${esc(`${fmtShort(d)}: no reading`)}"></span>`;
+      }).join('');
+      const best = st.best.days
+        ? `${st.best.days} ${st.best.days === 1 ? 'day' : 'days'} · ${fmtShortYear(st.best.from, y)} – ${fmtShortYear(st.best.to, y)}`
+        : '—';
+      const next = st.nextMilestone && st.state !== 'out'
+        ? `${MILESTONE_NAMES[st.nextMilestone] || `${st.nextMilestone} days`}, in ${st.toNext} ${st.toNext === 1 ? 'day' : 'days'}`
+        : st.state === 'out' ? 'a week, from your next page' : '—';
+      const stage = st.state === 'lit' || st.state === 'waiting' ? ['kindling', 'a fire', 'a bonfire'][st.tier] : 'cold logs';
+      return `<div class="book-head" style="align-items:center">
+          ${campfire(st.state, st.tier, 1.3)}
+          <div class="txt"><div class="kicker">your streak · ${esc(stage)}</div><h2>${esc(h)}</h2><div class="hint" style="font-size:15px">${esc(sub)}</div></div>
+        </div>
+        <div class="row mt" style="font-size:15px"><span class="sc">the last fortnight</span><span class="hint" style="font-size:13px">dashed ochre = a day off</span></div>
+        <div class="streak-strip" role="img" aria-label="Reading over the last fourteen days">${strip}</div>
+        <div style="height:6px;background:var(--plank)"></div>
+        <div style="margin-top:16px;border-top:1px solid var(--ink)">
+          <div class="leader"><span class="t" style="font-size:18px">Best run</span><span class="fill"></span><span class="v" style="font-size:17px">${esc(best)}</span></div>
+          <div class="leader"><span class="t" style="font-size:18px">This year</span><span class="fill"></span><span class="v" style="font-size:17px">${st.readingDaysThisYear} reading ${st.readingDaysThisYear === 1 ? 'day' : 'days'}</span></div>
+          <div class="leader"><span class="t" style="font-size:18px">Next milestone</span><span class="fill"></span><span class="v" style="font-size:17px">${esc(next)}</span></div>
+        </div>
+        <p class="hint mt-s" style="font-size:15px;line-height:1.45">A day counts when you log a page. The fire grows from kindling into a fire at a week and a bonfire at a month. Days you set to zero in your calendar are days off: they don't break a run.</p>
+        <div class="actions">
+          ${st.state === 'waiting' || st.state === 'out' ? '<button class="btn wide" data-log>Log today\'s pages</button>' : ''}
+          <button class="btn ghost wide" data-days-off>Set days off</button>
+        </div>`;
+    },
+    mount(el) {
+      on(el, '[data-log]', 'click', () => logSheet(ctx));
+      on(el, '[data-days-off]', 'click', () => { closeSheet(); ctx.go('#/me'); });
+    },
+  });
+}

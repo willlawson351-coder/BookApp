@@ -249,6 +249,21 @@ A sage-green band sits at the top of each screen, on a pale sage background, wit
 
 Exact colours are to be confirmed against contrast checks during the build.
 
+### 8.8 Streaks: the campfire (chosen and built, 29 Nov 2026)
+A tasteful streak symbol, with the day count set in Times beside it and no badges or confetti. Options:
+**A** a candle on the desk shelf · **B** a campfire by the headline (kindling → fire at 7 days → bonfire at 30) ·
+**C** a green banker's lamp on the desk whose pool of light widens with the run.
+Each has three states: *lit* (read today), *waiting* (streak alive, today not logged yet: a low flame
+or dim light), *out* (the run ended: smoke or the lamp off).
+Tapping it opens a streak page: "Nine days running", the last fortnight, best run, reading days this year,
+and the next milestone. A day counts when you log at least one page; days set to zero in the calendar are
+**days off and don't break a run**.
+
+**Chosen: B, the campfire**, beside the headline on Today with the day count under it. Built as described:
+kindling (1–6 days) → a fire (7–29) → a bonfire (30+); embers while waiting for today's pages; cold logs
+and smoke when the run is out. Tapping it opens the streak page. The flames flicker gently (still for anyone
+who has reduced motion turned on). Stats' streak figures follow the same day-off rule.
+
 ### 8.7 Everything looks like books (v1.1, 29 Nov 2026)
 Feedback: "make sure everything looks like books when it needs to". Changes:
 - **Spines** are shaded to look rounded. Each book keeps one look for life: gilt lines, cloth bands, or a
