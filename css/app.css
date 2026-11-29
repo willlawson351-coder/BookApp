@@ -139,7 +139,7 @@ main:focus { outline: none; }
 }
 
 /* the pile */
-.pile { padding: 0 16px; margin-top: 22px; }
+.pile { padding: 0 16px; margin-top: 22px; overflow-x: clip; }
 .pile-item { display: flex; align-items: center; gap: 10px; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .pile-item .n { width: 22px; text-align: right; font-size: 17px; font-style: italic; color: var(--ochre); flex-shrink: 0; }
 .pile-item .meta { flex: 1; text-align: right; line-height: 1.1; min-width: 70px; white-space: nowrap; }
@@ -235,6 +235,7 @@ nav.tabs a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--
 .result .t { font-size: 17px; font-style: italic; }
 .result .a { font-size: 14px; color: var(--muted); }
 .result[aria-pressed="true"] { border-color: var(--ink); background: #FFF8EA; }
+.field label.check { font-variant: normal; letter-spacing: 0; color: var(--ink); }
 .check { display: flex; align-items: center; gap: 12px; min-height: 46px; border-bottom: 1px solid var(--rule); font-size: 17px; }
 .check input { width: 20px; height: 20px; accent-color: var(--green); flex-shrink: 0; }
 .check .pp { margin-left: auto; font-size: 15px; color: var(--muted); }

@@ -81,7 +81,13 @@ function render() {
 // Actions shared by every screen: data-act="name" data-id="…" on any element.
 // ---------------------------------------------------------------------------
 const actions = {
-  'select'(id) { ui.selected = ui.selected === id ? null : id; render(); },
+  'select'(id) {
+    ui.selected = ui.selected === id ? null : id;
+    render();
+    // bring the selected book's details into view if they're below the fold
+    const d = ui.selected && document.querySelector('[data-details]');
+    if (d && d.getBoundingClientRect().bottom > window.innerHeight - 70) d.scrollIntoView({ block: 'end', behavior: 'smooth' });
+  },
   'open-book'(id) { sheets.bookSheet(ctx, id); },
   'log'(id) { sheets.logSheet(ctx, id || null); },
   'add-book'() { sheets.addSheet(ctx); },

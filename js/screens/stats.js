@@ -41,11 +41,13 @@ function switcher(ctx, per, allowAll) {
     `<button class="word" data-act="stats-year" data-id="${k}" aria-pressed="${String(per.key) === String(k)}">${esc(l)}</button>`).join('')}</div>`;
 }
 
+/** Key for spine colours. Genres without a colour slot of their own share one "other" entry. */
 function legend(lib, genres) {
-  return `<div class="legend">${genres.map((g) => {
-    const c = genreColor(lib, g);
-    return `<span><span class="sw" style="background:${c.bg}"></span>${esc(g)}</span>`;
-  }).join('')}</div>`;
+  const own = genres.filter((g) => lib.settings.tagColors[g] !== undefined);
+  const others = genres.filter((g) => lib.settings.tagColors[g] === undefined);
+  const items = own.map((g) => [genreColor(lib, g).bg, g]);
+  if (others.length) items.push([OTHER_COLOR.bg, others.length === 1 ? others[0] : `other (${others.join(', ').toLowerCase()})`]);
+  return `<div class="legend">${items.map(([bg, label]) => `<span><span class="sw" style="background:${bg}"></span>${esc(label)}</span>`).join('')}</div>`;
 }
 
 function emptyState() {

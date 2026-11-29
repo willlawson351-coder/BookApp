@@ -104,7 +104,6 @@ export function logSheet(ctx, bookId) {
       });
       const inp = el.querySelector('#log-value');
       if (inp) inp.addEventListener('input', () => { st.value = Math.max(0, Math.round(Number(inp.value) || 0)); updatePreview(el); });
-      if (inp) inp.addEventListener('change', () => renderSheet());
       const d = el.querySelector('#log-date');
       if (d) d.addEventListener('change', () => { if (isValidDate(d.value) && d.value <= ctx.today) st.date = d.value; renderSheet(); });
       on(el, '[data-save]', 'click', () => {
@@ -322,7 +321,7 @@ export function addSheet(ctx, preset = {}) {
           <button type="button" class="btn ghost" data-lookup ${st.loading ? 'disabled' : ''}>${st.loading ? 'Looking…' : 'Look up'}</button></div></div>
         ${st.error ? `<p class="error">${esc(st.error)}</p>` : ''}
         ${st.results && st.results.length ? `<div>${st.results.map((r, i) => `<button type="button" class="result" data-pick="${i}" aria-pressed="${st.picked === i}">
-          ${r.thumb ? `<img src="${esc(r.thumb)}" alt="" loading="lazy">` : '<span style="width:36px;height:54px;background:var(--wall-deep);flex-shrink:0"></span>'}
+          ${r.thumb ? `<img src="${esc(r.thumb)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : '<span style="width:36px;height:54px;background:var(--wall-deep);flex-shrink:0"></span>'}
           <span style="flex:1;min-width:0"><span class="t" style="display:block">${esc(r.title)}</span><span class="a">${esc([r.author, r.year].filter(Boolean).join(' · '))}</span></span>
           <span style="flex-shrink:0;font-size:15px">${r.pages ? `${num(r.pages)} pp` : '? pp'}</span></button>`).join('')}</div>` : ''}
         <div class="field"><label for="a-title">title</label><input class="input" id="a-title" data-key="a-title" value="${esc(st.title)}" required></div>

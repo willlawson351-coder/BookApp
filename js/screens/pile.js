@@ -15,7 +15,7 @@ export function render(ctx) {
   const lift = route.query.lift || ui.lift;
   const liftBook = lift && lib.books[lift] && lib.books[lift].status === 'list' ? lib.books[lift] : null;
   const fc = listForecast(lib, today);
-  const maxW = Math.min(window.innerWidth || 390, 480) - 32 - 32 - 84;
+  const maxW = Math.min(window.innerWidth || 390, 480) - 32 - 32 - 112;
 
   const head = `
   <header class="head">
@@ -41,7 +41,7 @@ export function render(ctx) {
         extraAttrs: `aria-roledescription="draggable book" aria-describedby="pile-help" data-pos="${i + 1}"`,
         label: b.title,
       })}</div>
-      <span class="meta"><span class="p">${num(b.pages)} pp</span><br><span class="d">${f && f.finish ? `by ${esc(fmtCompact(f.finish, yearOf(today)))}` : ''}</span></span>
+      <span class="meta"><span class="p">${num(b.pages)} pp</span><br><span class="d">${f && f.finish ? `${th < 38 ? '' : 'by '}${esc(fmtCompact(f.finish, yearOf(today)))}` : ''}</span></span>
     </div>`;
   }).join('');
 

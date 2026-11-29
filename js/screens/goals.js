@@ -67,8 +67,8 @@ export function render(ctx) {
       <div style="position:absolute;left:24px;top:24px;height:5px;width:calc((100% - 48px) * ${(p.donePct / 100).toFixed(4)});background:var(--green)"></div>
       ${showShould ? `<div style="position:absolute;top:16px;width:2px;height:22px;background:var(--rust);left:calc(24px + (100% - 48px) * ${(p.expectedPct / 100).toFixed(4)})"></div>
       <div class="hint" style="position:absolute;top:-4px;left:calc(24px + (100% - 48px) * ${(p.expectedPct / 100).toFixed(4)});transform:translateX(-50%);white-space:nowrap;color:var(--rust)">should be here</div>` : ''}
-      <div class="hint" style="position:absolute;top:38px;left:24px">${esc(fmtShort(focus.start))}</div>
-      <div class="hint" style="position:absolute;top:38px;left:calc(24px + (100% - 48px) * ${(p.donePct / 100).toFixed(4)});transform:translateX(-50%);color:var(--green)">you</div>
+      ${p.donePct > 16 || p.state === 'upcoming' ? `<div class="hint" style="position:absolute;top:38px;left:24px">${esc(fmtShort(focus.start))}</div>` : ''}
+      ${p.state === 'upcoming' ? '' : `<div class="hint" style="position:absolute;top:38px;left:calc(24px + (100% - 48px) * ${(p.donePct / 100).toFixed(4)});transform:translateX(${p.donePct < 8 ? '0' : '-50%'});color:var(--green)">you</div>`}
       <div class="hint" style="position:absolute;top:38px;right:24px">${esc(fmtShort(focus.end))}</div>
     </div>`;
   }

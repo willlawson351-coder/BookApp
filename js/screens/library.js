@@ -122,7 +122,7 @@ function details(ctx, fc) {
     acts = [link('rate', b.rating ? 'Change rating' : 'Rate it'), link('open-book', 'Details', 'quiet')];
   }
   return `
-  <section class="pad mt" aria-live="polite">
+  <section class="pad mt" aria-live="polite" data-details style="scroll-margin-bottom:84px">
     <div style="border-top:1px solid var(--ink);padding-top:8px">
       <div class="sc muted" style="font-size:14px">${esc(kicker)}</div>
       <div class="row"><span class="h2" style="overflow:hidden;text-overflow:ellipsis">${esc(b.title)}</span><span style="flex-shrink:0">${num(b.pages)} pp</span></div>
