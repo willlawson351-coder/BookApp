@@ -4,7 +4,7 @@
 > when a decision changes. Section numbers are referenced from commits and code comments
 > (e.g. "see STRATEGY §5.2").
 
-**Status:** Draft v0.2 — 29 Nov 2026 · nothing built yet · next step: answer §10, then mock-ups (§8.1)
+**Status:** Draft v0.4 — 29 Nov 2026 · no app code yet · mock-ups v1 ready for feedback (§8.1)
 
 ---
 
@@ -33,16 +33,16 @@ forecasts are all computed in pages.
 
 | # | Feature | What it does |
 |---|---------|--------------|
-| F1 | **Book records** | Title, author, **pages** (prominent on every card), genre, status, dates started/finished, current page, rating, notes, cover. |
+| F1 | **Book records** | Title, author, **pages** (prominent on every card), genre **tags** (several per book), status, dates started/finished, current page, rating, notes, cover. |
 | F2 | **Statuses** | *Up next* (the reading list) → *Reading* → *Finished*. Also *Abandoned* (kept for stats, excluded from goals). |
 | F3 | **Ordered reading list** | "Up next" is an explicit order. Reorder by drag handle (touch-friendly), plus "Move to top" / "Move to bottom" actions. Each row shows pages, a running page total, and an **estimated finish date** at your daily target (§5.4). |
 | F4 | **Log reading** | From a book: "I'm now on page ___" or "+ ___ pages", for today by default (date can be changed for catch-up). Finishing a book logs the remaining pages and asks for a rating. |
-| F5 | **Pages-per-day tracker** | A daily page target (setting). Home shows today's pages vs target, the streak, and month-to-date **ahead/behind** (§5.1). |
+| F5 | **Pages-per-day tracker** | A daily page target: one number for every day, plus **per-day overrides** (e.g. 60 on a train day, 0 on Christmas Day). Home shows today's pages vs target, the streak, and month-to-date **ahead/behind** (§5.1). |
 | F6 | **Goals** | Pick books + a date range ("Jan 1–31"). The app shows total pages, **pages/day needed**, **a book every N days**, and live **ahead/behind** plus a projected finish date (§5.2). |
 | F7 | **Analytics** | Period toggle (Last 30 days / This year / All time / a specific year). Stat tiles + charts: by genre, pages per day, books per month, weekday pattern (§6). |
 | F8 | **Basic account & sync** | Email + password sign-in so the same library opens on any device. Works fully offline/without an account; sync is optional (§7.3). |
 | F9 | **Backup** | Export/import the whole library as a JSON file. Doesn't depend on the account working. |
-| F10 | **Look up a book** | Search by title or ISBN (Open Library, free, no key) to fill author, page count and cover. Genre stays manual (Open Library's subjects are too noisy). |
+| F10 | **Look up a book** | Search by title or ISBN (Open Library, free, no key) to fill author, page count and cover. Open Library's subjects are mapped to **suggested tags**, which you accept or ignore; you can always add your own tags. |
 | F11 | **Add past reads** | Add a book you've already finished with start/finish dates; its pages are spread across those days so pages-per-day stats aren't distorted (§5.5). |
 
 ### 2.2 Later (version 2+ candidates)
@@ -77,13 +77,14 @@ The library is one JSON document, stored on the device and (if signed in) synced
 
 ```text
 Library
-  books[]      { id, title, author, pages, genre, status, currentPage,
+  books[]      { id, title, author, pages, tags[], status, currentPage,
                  addedAt, startedAt, finishedAt, rating (0–5, halves?), notes,
                  coverUrl, isbn, updatedAt }
   upNextOrder  [bookId, …]           // the ordered reading list
   log[]        { id, date (YYYY-MM-DD), bookId, pages, updatedAt }
   goals[]      { id, name, start, end, bookIds[], updatedAt }
-  settings     { dailyTarget, weekStartsOn, updatedAt }
+  settings     { dailyTarget, targetOverrides { [date]: pages },
+                 weekStartsOn, updatedAt }
   deleted      { [id]: deletedAt }   // tombstones, so deletions sync
 ```
 
@@ -103,7 +104,8 @@ anything you read today puts you ahead. "Days left" includes today.
 
 ### 5.1 Daily target pace (Today tab)
 - `read` = pages logged from the 1st of the month to today
-- `expected` = `dailyTarget × completed days this month` (days before today)
+- `expected` = sum of each completed day's target this month (days before today), where a
+  day's target is its override if set, otherwise `dailyTarget`
 - `ahead/behind` = `read − expected` pages, also shown as days: `÷ dailyTarget`
 
 ### 5.2 Goal pace
@@ -140,7 +142,9 @@ Goal states: *Upcoming* (before S), *On track* (within ±½ day), *Ahead*, *Behi
 
 ### 5.4 Reading-list forecast
 Walk the list in order: currently-reading books' remaining pages first, then each Up next
-book. Keep a running total. Estimated finish of book *n* = today + running total ÷ daily target.
+book, keeping a running total. Then walk forward day by day from today, subtracting each day's
+target (overrides included), until the running total is covered. That day is book *n*'s
+estimated finish.
 
 ### 5.5 Past reads
 When a finished book is added with start and finish dates, its pages are split evenly across
@@ -159,8 +163,8 @@ avg days to finish · avg rating.
 1. **Pages by month vs target**: the reference-design treatment. A light grey track at
    the monthly target height, with a teal fill for pages actually read. The value sits above
    each bar. (For "Last 30 days" the same chart shows days instead of months.)
-2. **By genre**: horizontal bars, sorted largest first. Toggle between *books finished* and
-   *pages read*. Average rating shown beside each genre.
+2. **By genre (tag)**: horizontal bars, sorted largest first. Toggle between *books finished*
+   and *pages read*. Average rating shown beside each tag. A book with two tags counts in both.
 3. **Books finished per month**: simple columns.
 4. **Reading by weekday**: average pages for each weekday.
 
@@ -217,7 +221,7 @@ where the green goes (header band, background tint, accents), is settled in the
 |---|---|
 | Background | Light, with **light green** as the lead colour (header band and/or tint, decided in mock-ups); no dark navy band |
 | Cards / tiles | White, hairline dividers between tiles, very soft shadow |
-| Headings & big numbers | Serif display face (e.g. *Newsreader* or *Fraunces*), self-hosted for offline use |
+| Headings & big numbers | **Times New Roman** (your choice). It's already installed on iPhones, Macs and Windows, so there's nothing to download; Georgia is the fallback |
 | Labels | Small uppercase sans with wide letter-spacing (e.g. "PAGES TODAY") |
 | Body | Clean sans (*Inter*) |
 | Ink | Near-black charcoal (≈ `#1C1F24`), not navy |
@@ -233,7 +237,11 @@ Exact colours are to be confirmed against contrast checks during the build.
 Before any app code: static, phone-sized mock-ups of the key screens (Today, Books/Up next,
 Goal detail, Stats) filled with realistic sample data, shown in **2–3 light-green palette
 variants** side by side. You pick a direction, and the chosen colours, fonts and spacing then
-become the design tokens used in M1. Mock-ups live in `docs/mockups/`.
+become the design tokens used in M1.
+
+**Mock-ups v1 (29 Nov 2026):** https://claude.ai/artifact/UGUcHGc47oPe9XcNfuW5zk is a clickable
+design canvas, private to the owner. It holds three palettes of the same prototype: A Sage, B Mint,
+C Pistachio. The sample data sets "today" to 29 Nov 2026.
 
 ---
 
@@ -261,14 +269,12 @@ browser screenshots of each screen.
 ## 10. Open questions (need your call)
 
 1. ~~**Header colour.**~~ *Answered: light green (not navy). Exact shades to be decided in the mock-ups (§8.1).*
-2. **Accounts.** Is Supabase email + password OK, given it means you create a free Supabase
-   project once? Or would you prefer something else?
-3. **Genres.** Free text with suggestions, or a fixed list you pick from? Can a book have
-   more than one genre (e.g. "Fiction" + "Sci-fi")?
+2. ~~**Accounts.**~~ *Answered: yes, a free Supabase account is fine.*
+3. ~~**Genres.**~~ *Answered: tags you add yourself, several per book, with the app suggesting
+   tags from the book look-up.*
 4. **Ratings.** Out of 5 stars, and are half stars allowed?
 5. **Goal progress.** If a book in a goal was already half-read before the goal started,
    should those earlier pages count toward the goal? (Default: yes, the goal is "finish
    these books".)
-6. **Daily target.** One fixed number (e.g. 30 pages/day), or different targets for
-   weekdays vs weekends?
+6. ~~**Daily target.**~~ *Answered: one number for every day, with day-by-day customisation.*
 7. **Ahead/behind period on Today.** Month-to-date (default), week-to-date, or year-to-date?
