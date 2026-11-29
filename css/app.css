@@ -282,7 +282,7 @@ nav.tabs a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--
 .cal button.past { background: var(--wall-deep); border-color: var(--wall-deep); }
 
 /* gantt */
-.gantt { padding: 0 16px; }
+.gantt { padding: 0 16px; overflow-x: clip; }
 .gantt .g-row { position: relative; height: 18px; margin: 2px 0; }
 .gantt .bar { position: absolute; top: 3px; height: 12px; border-radius: 1px; }
 .gantt .bar.list { background: transparent !important; border: 1px dashed currentColor; }

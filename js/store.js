@@ -116,10 +116,13 @@ export function createStore({ storage = globalThis.localStorage, now = () => Dat
   const listeners = new Set();
 
   function load() {
+    let raw = null;
     try {
-      const raw = storage && storage.getItem(KEY);
+      raw = storage && storage.getItem(KEY);
       return raw ? normalise(JSON.parse(raw)) : emptyLibrary();
     } catch {
+      // keep the unreadable copy aside rather than overwrite it on the next save
+      try { if (raw) storage.setItem(`${KEY}:unreadable:${now()}`, raw); } catch { /* storage full */ }
       return emptyLibrary();
     }
   }

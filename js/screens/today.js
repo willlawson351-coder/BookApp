@@ -103,7 +103,7 @@ function monthShelf(ctx, byDate) {
       ? `${fmtDay(picked)}: target ${t} pages`
       : `${fmtDay(picked)}: ${p} ${p === 1 ? 'page' : 'pages'}${names.length ? ' · ' + names.join(' · ') : ''}`;
   } else {
-    readout = `taller than the line beat ${words(targetDefault)}`;
+    readout = targetDefault ? `taller than the line beat ${words(targetDefault)}` : 'no daily target set';
   }
 
   return `
@@ -174,7 +174,8 @@ function goalLine(ctx) {
   const lines = active.map((g) => {
     const p = goalProgress(lib, g, today);
     let s;
-    if (p.state === 'done') s = 'all finished';
+    if (!p.books.length) s = 'no books in it yet';
+    else if (p.state === 'done') s = 'all finished';
     else if (p.state === 'level') s = `on plan · ${num(Math.ceil(p.needed))} a day`;
     else s = `${num(Math.abs(Math.round(p.delta)))} ${p.state} · ${num(Math.ceil(p.needed))} a day`;
     return `<a class="leader" href="#/goals/${encodeURIComponent(g.id)}"><span class="t">${esc(g.name)}</span><span class="fill"></span><span class="v ${p.state === 'behind' ? 'behind' : ''}" style="font-size:16px">${esc(s)}</span></a>`;

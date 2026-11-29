@@ -118,3 +118,12 @@ test('settings: target, overrides, week start', () => {
   s.setOverride('2026-12-25', null);
   assert.equal(s.get().settings.targetOverrides['2026-12-25'], undefined);
 });
+
+test('an unreadable saved library is kept aside, not overwritten', () => {
+  const mem = memory();
+  mem.setItem('bookapp:library:v1', '{not json');
+  const s = createStore({ storage: mem, now: () => 42, today: () => '2026-11-29' });
+  assert.equal(Object.keys(s.get().books).length, 0);
+  s.addBook({ title: 'Fresh start', pages: 10 });
+  assert.equal(mem.getItem('bookapp:library:v1:unreadable:42'), '{not json');
+});
