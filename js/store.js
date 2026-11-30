@@ -1,6 +1,6 @@
 // The library document and every change to it (STRATEGY §4, §7.3).
 // One JSON document, saved on the device; each record carries updatedAt so two devices can merge.
-import { today as todayFn, isValidDate } from './dates.js';
+import { today as todayFn, isValidDate, diffDays } from './dates.js';
 import { spreadPages, assignGenreColors, pagesDone } from './calc.js';
 
 export const SCHEMA = 1;
@@ -66,6 +66,7 @@ export function normalise(raw) {
     g.bookIds = Array.isArray(g.bookIds) ? g.bookIds.filter((b) => lib.books[b]) : [];
     g.updatedAt = Number(g.updatedAt) || 0;
   }
+  markEstimates(lib);
   // the list holds exactly the list-status books, in order, once each
   const seen = new Set();
   lib.listOrder = lib.listOrder.filter((id) => lib.books[id] && lib.books[id].status === 'list' && !seen.has(id) && seen.add(id));
@@ -74,6 +75,34 @@ export function normalise(raw) {
   }
   lib.schema = SCHEMA;
   return lib;
+}
+
+/**
+ * Past reads added before estimates were marked: their spread entries were all written at the same
+ * moment, on consecutive days, with near-equal pages (or all pages on one day as the book was added).
+ * Real reading never looks like that, so those entries are marked as estimates.
+ */
+function markEstimates(lib) {
+  const byBook = new Map();
+  for (const e of Object.values(lib.log)) {
+    const b = lib.books[e.bookId];
+    // spread entries are written in the same instant the finished book is added
+    if (e.est || !b || b.status !== 'finished' || Math.abs((e.updatedAt || 0) - (b.addedAt || 0)) > 5000) continue;
+    if (!byBook.has(b.id)) byBook.set(b.id, []);
+    byBook.get(b.id).push(e);
+  }
+  for (const [id, g] of byBook) {
+    const b = lib.books[id];
+    if (g.length === 1) {
+      if (g[0].pages === b.pages && !b.startedAt) g[0].est = true;
+      continue;
+    }
+    const days = g.map((e) => e.date).sort();
+    const pages = g.map((e) => e.pages);
+    let consecutive = true;
+    for (let i = 1; i < days.length; i++) if (diffDays(days[i - 1], days[i]) !== 1) consecutive = false;
+    if (consecutive && Math.max(...pages) - Math.min(...pages) <= 1) for (const e of g) e.est = true;
+  }
 }
 
 /** Merge two copies of the library: newest record wins, deletions travel as tombstones. */
@@ -142,10 +171,10 @@ export function createStore({ storage = globalThis.localStorage, now = () => Dat
   const touchList = () => { lib.listOrderUpdatedAt = now(); };
   const touchSettings = () => { lib.settings.updatedAt = now(); };
 
-  function addLog(bookId, date, pages) {
+  function addLog(bookId, date, pages, est = false) {
     if (!pages) return;
     const id = newId('l');
-    lib.log[id] = touch({ id, date, bookId, pages });
+    lib.log[id] = touch(est ? { id, date, bookId, pages, est: true } : { id, date, bookId, pages });
   }
 
   function removeFromList(id) {
@@ -192,7 +221,8 @@ export function createStore({ storage = globalThis.localStorage, now = () => Dat
         b.finishedAt = isValidDate(input.finishedAt) ? input.finishedAt : t;
         b.startedAt = isValidDate(input.startedAt) && input.startedAt <= b.finishedAt ? input.startedAt : null;
         b.currentPage = pages;
-        for (const s of spreadPages(pages, b.startedAt, b.finishedAt)) addLog(id, s.date, s.pages);
+        // a past read: its pages are spread over the dates as estimates (count in totals, not streaks)
+        for (const s of spreadPages(pages, b.startedAt, b.finishedAt)) addLog(id, s.date, s.pages, true);
       }
       commit('add-book');
       return id;

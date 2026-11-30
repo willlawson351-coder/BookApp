@@ -603,7 +603,7 @@ export function streakSheet(ctx) {
     render() {
       const lib = ctx.lib, t = ctx.today, y = yearOf(t);
       const st = streakInfo(lib, t);
-      const byDate = pagesByDate(lib);
+      const byDate = pagesByDate(lib, { actual: true });
       const perBook = pagesByDateBook(lib);
       const n = st.current;
       let h, sub;

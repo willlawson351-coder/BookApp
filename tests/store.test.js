@@ -142,3 +142,34 @@ test('undo brings a deleted book back, and it survives a merge with the deleting
   assert.ok(m.books[id], 'restored book outlives the old deletion');
   assert.ok(Object.values(m.log).length === 1);
 });
+
+test('past reads are estimates: they count in totals but never light a streak', () => {
+  const s = mkStore('2026-11-30');
+  const id = s.addBook({ title: 'Anna Karenina', pages: 864, status: 'finished', startedAt: '2026-08-15', finishedAt: '2026-11-30', rating: 5 });
+  const lib = s.get();
+  const logs = Object.values(lib.log).filter((e) => e.bookId === id);
+  assert.ok(logs.length > 100 && logs.every((e) => e.est), 'spread entries are marked as estimates');
+  assert.equal(c.pagesByDate(lib).get('2026-11-30') > 0, true, 'totals still include them');
+  assert.equal(c.pagesByDate(lib, { actual: true }).size, 0);
+  const st = c.streakInfo(lib, '2026-11-30');
+  assert.equal(st.current, 0);
+  assert.equal(st.state, 'none', 'no fire until a page is actually logged');
+  assert.equal(c.summary(lib, '2026-01-01', '2026-12-31', '2026-11-30').readingDays, 0);
+});
+
+test('past reads saved before the fix are recognised as estimates', () => {
+  const s = mkStore('2026-11-30');
+  const id = s.addBook({ title: 'Anna Karenina', pages: 864, status: 'finished', startedAt: '2026-08-15', finishedAt: '2026-11-30' });
+  const raw = JSON.parse(s.exportJSON()).library;
+  for (const e of Object.values(raw.log)) delete e.est; // as an older version saved it
+  const real = createStore({ storage: memory(), now: (() => { let t = 9000; return () => (t += 1000); })(), today: () => '2026-11-30' });
+  const b2 = real.addBook({ title: 'Read daily', pages: 300 });
+  real.logReading(b2, { pages: 20 }, '2026-11-28');
+  real.logReading(b2, { pages: 21 }, '2026-11-29');
+  real.logReading(b2, { pages: 20 }, '2026-11-30');
+  const mine = JSON.parse(real.exportJSON()).library;
+  const merged = merge(raw, mine);
+  assert.ok(Object.values(merged.log).filter((e) => e.bookId === id).every((e) => e.est), 'old spread entries get marked');
+  assert.ok(Object.values(merged.log).filter((e) => e.bookId === b2).every((e) => !e.est), 'real daily logging is left alone');
+  assert.equal(c.streakInfo(merged, '2026-11-30').current, 3);
+});

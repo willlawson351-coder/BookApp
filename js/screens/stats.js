@@ -113,7 +113,7 @@ function contents(ctx) {
   // contents
   const g = byGenre(s.books);
   const fc = listForecast(lib, today);
-  const byDate = pagesByDate(lib);
+  const byDate = pagesByDate(lib, { actual: true });
   const rows = [
     ['pace', 'Pace', `${s.perDay.toFixed(1)} a day`],
     ['rhythm', 'Rhythm', per.current ? `${words(currentStreak(byDate, today, lib.settings))}-day streak` : `best run ${s.longestStreak} days`],
@@ -298,8 +298,9 @@ function rhythm(ctx) {
   const vols = order.map((d) => ({ label: weekdayShort(d), pages: Math.round(avgs[d]), genre: null }));
   html += volumes(ctx, vols, 'the week, average pages', 110, { target: lib.settings.dailyTarget, values: true });
   const lowDays = order.filter((d) => avgs[d] < lib.settings.dailyTarget).map((d) => weekdayShort(d));
-  const streak = currentStreak(byDate, today, lib.settings);
-  const best = longestStreak(byDate, `${y}-01-01`, end, lib.settings);
+  const actual = pagesByDate(lib, { actual: true });
+  const streak = currentStreak(actual, today, lib.settings);
+  const best = longestStreak(actual, `${y}-01-01`, end, lib.settings);
   html += `<p class="pad prose mt">${lowDays.length && lowDays.length < 7 ? `${esc(lowDays.join(', '))} ${lowDays.length === 1 ? 'falls' : 'fall'} short of ${esc(words(lib.settings.dailyTarget))}. ` : ''}${per.current
     ? `You're on a <span class="good">${esc(words(streak))}-day streak</span>, and your best run this year was ${esc(words(best))} days.`
     : `Your best run in ${y} was ${esc(words(best))} days.`}</p>`;
