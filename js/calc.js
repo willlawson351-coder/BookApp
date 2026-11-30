@@ -87,9 +87,17 @@ export function sumTargets(settings, from, to) {
 
 // ---------- the reading log ----------
 /** Map of date -> pages read that day. */
-export function pagesByDate(lib) {
+/**
+ * Map of date -> pages read that day. Pages from past reads (spread over the days you read them) are
+ * estimates: they count in totals and averages, but with { actual: true } they're left out, which is
+ * what streaks, reading days, best day and "pages today" use.
+ */
+export function pagesByDate(lib, { actual = false } = {}) {
   const m = new Map();
-  for (const e of Object.values(lib.log)) m.set(e.date, (m.get(e.date) || 0) + e.pages);
+  for (const e of Object.values(lib.log)) {
+    if (actual && e.est) continue;
+    m.set(e.date, (m.get(e.date) || 0) + e.pages);
+  }
   return m;
 }
 
@@ -159,7 +167,7 @@ export const STREAK_MILESTONES = [7, 14, 30, 50, 100, 200, 365, 500, 1000];
  * tier: 0 kindling (1–6 days) · 1 fire (7–29) · 2 bonfire (30+)
  */
 export function streakInfo(lib, today) {
-  const byDate = pagesByDate(lib);
+  const byDate = pagesByDate(lib, { actual: true });
   const settings = lib.settings;
   const readToday = (byDate.get(today) || 0) > 0;
   const current = currentStreak(byDate, today, settings);
@@ -389,8 +397,9 @@ export function daysToFinish(book) {
 /** Headline numbers for a period (from..to, to clipped to today). */
 export function summary(lib, from, to, today) {
   const end = to < today ? to : today;
-  const byDate = pagesByDate(lib);
-  const pages = pagesBetween(byDate, from, end);
+  const pages = pagesBetween(pagesByDate(lib), from, end);
+  // reading days, best day and runs only count days you actually logged
+  const byDate = pagesByDate(lib, { actual: true });
   const books = finishedIn(lib, from, end);
   const days = Math.max(1, diffDays(from, end) + 1);
   let readingDays = 0, bestDay = null;

@@ -17,7 +17,8 @@ export function render(ctx) {
   if (!hasBooks) return empty(today);
 
   const byDate = pagesByDate(lib);
-  const read = byDate.get(today) || 0;
+  // "pages today" means pages you logged today, not a past read spread across dates
+  const read = pagesByDate(lib, { actual: true }).get(today) || 0;
   const target = dayTarget(lib.settings, today);
   const streak = streakInfo(lib, today);
   const left = Math.max(0, target - read);
