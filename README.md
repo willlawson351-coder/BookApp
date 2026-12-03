@@ -14,7 +14,7 @@ The plan and every design decision is in **[`docs/STRATEGY.md`](docs/STRATEGY.md
 
 | Tab | What it shows |
 |---|---|
-| **Today** | A campfire for your reading streak (tap it for your best run and the last fortnight), pages so far against today's target, the month as a shelf (a volume a day, taller = more pages), ahead/behind for the week, month or year, the books on your desk, and active goals. |
+| **Today** | A wood stove for your streak of days on schedule, burning hotter day by day, with the count beside it (reading ahead earns up to three spare logs, each covering a missed day; tap it for your best run, pages in hand and the last fortnight), pages so far against today's target, the month as a shelf (a volume a day, taller = more pages), ahead/behind for the week, month or year, the books on your desk, and active goals. |
 | **Library** | Your shelves, read left to right: finished (wrapping onto as many shelves as needed), reading, then your list. Breadth = pages; finished books stand taller the better you rated them; colour = genre. Tap a spine for its details. **list ›** opens the pile. |
 | **The pile** | Your list as books lying flat: top is next, thicker = more pages. Hold and drag to reorder (arrow keys work too). Each book shows when you'd finish it at your daily target. |
 | **Goals** | A goal's books on their own shelf with a bookend and due date, a line showing where you are against where you should be, the pace you need, and a projected finish. |

@@ -128,7 +128,7 @@ function contents(ctx) {
   // the numbers
   const items = [
     ['Pages a day', s.perDay.toFixed(1)],
-    per.current ? ['Days in a row', String(currentStreak(byDate, today, lib.settings))] : null,
+    per.current ? ['Days on schedule', String(currentStreak(byDate, today, lib.settings))] : null,
     ['Best run', `${s.longestStreak} ${s.longestStreak === 1 ? 'day' : 'days'}`],
     ['Average rating', s.avgRating ? `${s.avgRating.toFixed(1)} ★` : '—'],
     ['Longest book', s.longest ? `${s.longest.title}, ${num(s.longest.pages)}` : '—'],

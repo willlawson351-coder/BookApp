@@ -138,7 +138,7 @@ Goal states: *Upcoming* (before S), *On track* (within ±½ day), *Ahead*, *Behi
 ### 5.3 Pages-per-day analytics
 - Average per day over a period = pages logged ÷ days in the period (up to today)
 - Average per *reading* day = pages ÷ days with > 0 pages
-- Streak = consecutive days with > 0 pages, ending today (or yesterday, if nothing logged yet today)
+- Streak = days you read on and that end on schedule (§8.9–8.11), ending today (or yesterday, while today is still short); a missed day covered by a spare log holds the run
 
 ### 5.4 Reading-list forecast
 Walk the list in order: currently-reading books' remaining pages first, then each Up next
@@ -248,6 +248,66 @@ A sage-green band sits at the top of each screen, on a pale sage background, wit
 | Dark mode | Follows the phone's setting; charcoal (not navy) surfaces, the same greens stepped lighter |
 
 Exact colours are to be confirmed against contrast checks during the build.
+
+### 8.12 The stove (3 Dec 2026)
+Chosen from the canvas page *Streaks: graded heat and spare logs*. The campfire becomes a **cast-iron wood stove**,
+and its three fixed steps become **heat graded day by day**:
+- **Heat** follows the run on a smooth curve (`heat()` in `parts.js`: fastest in the first fortnight, full at about
+  four months). The fire behind the glass, the glow on the wall and the iron itself warm from ember red through
+  rust and orange to pale gold.
+- **Details arrive one at a time**, so neighbouring days look different: an ember in the ash lip every other day
+  (up to seven), a second tongue of flame at 4 days and a third at 10, a spark from the flue at 14 (more at 40 and
+  90), a copper kettle at 21 that steams from 30 (more at 60), the flue pipe warming from about 50, and the top
+  glowing at 100.
+- **States:** lit (including a day kept in by a spare log), waiting (embers behind the glass), out (cold iron, a
+  wisp from the flue).
+- **The number** sits beside the stove in Times, a size below the headline (32px), with *days* in small caps.
+- **Spare logs** are drawn stacked end-on beside the stove on the streak page (dashed rings for empty places). They
+  are left off the Today header, where they made the headline wrap on a phone.
+- The streak page's kicker names the heat: warming up · drawing well · burning hot · roaring · white hot.
+
+### 8.11 Spare logs (3 Dec 2026)
+After looking at how other apps handle a missed day (Duolingo's streak freezes, Beeminder's capped safety buffer,
+Apple's paused rings, Strava's weekly streaks), the cushion of §8.10 becomes something you can see and count:
+- Every daily target's worth of pages read ahead puts a **spare log** by the fire. **You can keep three**
+  (`IN_HAND_DAYS` in `calc.js`). Part of a log still counts: twenty pages ahead means today needs ten.
+- A missed day burns a log: the run holds but doesn't grow. A missed day with no logs left ends it.
+- Seven days at 100 a day fills the pile in two days; miss a day and two logs are left; miss a fortnight and the
+  fire is out on the fourth day.
+- The streak page shows *Spare logs* ("two, 12 pages towards the next"); a day kept in by a log is an ochre line
+  in the fortnight.
+- A decay ("discount factor") was considered and set aside: no app we found uses one, and a cover that shrinks by
+  itself is hard to show or explain.
+- The look that goes with it is §8.12.
+
+### 8.10 A cushion, not a bank (3 Dec 2026)
+Feedback on §8.9: "if you read 100 pages a day for a week and then miss 1 day that shouldn't impact your
+streak, but if you then miss 15 days that's a different story". With no cap, that week put 490 pages in hand
+and kept the fire lit, and counting, through sixteen days without a page. Changes:
+- **Pages in hand are capped at a week of the daily target** (210 at 30 a day; `IN_HAND_DAYS` in `calc.js`).
+  So the most any run of reading can carry you is a week of missed days.
+- **A day adds to the run only if you read on it** and it ends on schedule. A missed day covered by pages in
+  hand **holds** the run (like an unread day off) but doesn't add to it, so the number is days you actually
+  kept up, and it doesn't count up while you're not reading.
+- That example now: seven days at 100 → a 7-day run with 210 in hand; miss a day → still 7, lit; miss a week →
+  still 7, the cushion used up; the 8th missed day ends it.
+- On Today and the streak page, a day covered by pages in hand reads "Today is covered by pages in hand. Read a
+  page to add it to the run."
+
+### 8.9 The streak follows the schedule (3 Dec 2026)
+The streak used to count days with at least one page. It now counts **days that end on schedule**, so it
+says the same kind of thing as the rest of the app (pages a day, ahead or behind):
+- Each day uses up that day's target; every page read goes **into hand**. A day counts while what's in hand
+  is zero or more, so reading ahead carries you through a quiet day. Nothing in hand: you need the day's target.
+- The first day that ends behind puts the fire out. The next run starts **with a clean slate**: no debt carried,
+  so one bad week can't keep the fire out for a month. (This is why the run keeps its own schedule rather than
+  the month's on Today: a month-based streak would lose banked pages on the 1st and stay out until you'd
+  caught up.)
+- Today is still in progress: falling short so far shows the embers and "N more pages today keep it going".
+- Days off work as before (unread: pause the run; read: count). Past reads never count.
+- The streak page adds **In hand** (pages ahead, and the last day they'd carry you to), fades the fortnight's
+  days that fell behind, and marks unread days carried by pages in hand with an ochre line.
+- *Superseded in part by §8.10: pages in hand are capped, and carried days no longer add to the run.*
 
 ### 8.8 Streaks: the campfire (chosen and built, 29 Nov 2026)
 A tasteful streak symbol, with the day count set in Times beside it and no badges or confetti. Options:

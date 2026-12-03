@@ -97,7 +97,8 @@ function check(cond, msg) {
   await sheet.getByRole('button', { name: 'Save' }).click();
   await closeToast();
   check(await page.getByRole('heading', { name: 'Forty pages' }).isVisible(), 'Today headline reads "Forty pages"');
-  check(await page.locator('.streak-btn .campfire .cf-flame').count() > 0, 'the campfire is lit after reading today');
+  check(await page.locator('.streak-btn .stove .st-flame').count() > 0, 'the stove is lit after reading today');
+  check((await page.locator('.streak-btn .n b').innerText()) === '1', 'the number beside the stove reads 1');
   await page.locator('.streak-btn').click();
   check(await sheet.getByRole('heading', { name: 'One day running' }).waitFor({ timeout: 3000 }).then(() => true, () => false), 'tapping the fire opens the streak page');
   await page.keyboard.press('Escape');

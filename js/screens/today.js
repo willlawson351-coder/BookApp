@@ -4,7 +4,7 @@ import { fmtLong, fmtDay, range, startOfMonth, endOfMonth, monthName, monthIndex
 import {
   pace, pagesByDate, pagesByDateBook, dayTarget, readingBooks, genreColor, genreOf, goalProgress, streakInfo, pagesDone,
 } from '../calc.js';
-import { flatBook, plank, emptyShelf, campfire } from '../parts.js';
+import { flatBook, plank, emptyShelf, stove } from '../parts.js';
 import { words, Words, num } from '../words.js';
 
 export const title = () => 'Today';
@@ -45,16 +45,21 @@ export function render(ctx) {
   <div class="pad mt-l"><button class="link" data-act="log">Log today's pages</button></div>`;
 }
 
-/** The streak campfire by the headline. Tap it for the streak page. */
+/** The streak stove by the headline, with the run's number beside it. Tap it for the streak page. */
 function fireButton(s) {
   if (s.state === 'none') return '';
   const n = s.current;
-  const label = s.state === 'out'
-    ? 'Streak: the fire is out. Read a page to light it again.'
-    : `Streak: ${n} ${n === 1 ? 'day' : 'days'} running${s.state === 'waiting' ? ', waiting for today\'s pages' : ''}`;
-  const caption = s.state === 'out' ? '<i>out</i>' : `<b>${n}</b> <i>${n === 1 ? 'day' : 'days'}</i>`;
+  const pp = (k) => `${k} ${k === 1 ? 'page' : 'pages'}`;
+  let label;
+  if (s.state === 'out') label = `Streak: the fire is out. Read ${pp(s.needToday)} today to light it again.`;
+  else {
+    label = `Streak: ${n} ${n === 1 ? 'day' : 'days'} on schedule, ${s.spareLogs} spare ${s.spareLogs === 1 ? 'log' : 'logs'}`;
+    if (s.state === 'waiting') label += `; ${pp(s.needToday)} more today keep it going`;
+    else if (!s.readToday && s.targetToday > 0) label += '; a spare log is keeping it in today';
+  }
+  const caption = s.state === 'out' ? '<i>out</i>' : `<b>${n}</b><span class="sc">${n === 1 ? 'day' : 'days'}</span>`;
   return `<button class="streak-btn" data-act="streak" aria-label="${esc(label)}">
-    ${campfire(s.state, s.tier, 0.9)}
+    ${stove(n, { state: s.state, pile: false, size: 0.6 })}
     <span class="n">${caption}</span>
   </button>`;
 }
