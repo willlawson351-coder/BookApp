@@ -210,27 +210,35 @@ test('streaks: pages in hand carry you; falling behind starts afresh', () => {
   assert.equal(c.streakInfo(off, '2026-12-02').state, 'lit');
 });
 
-test('streaks: a big week carries a missed day, but not a missed fortnight', () => {
+test('streaks: spare logs carry a missed day or two, but not a missed fortnight', () => {
   const book = { id: 'a', pages: 9000, status: 'reading', currentPage: 0 };
   const log = [];
   for (let i = 1; i <= 7; i++) log.push({ date: `2026-11-0${i}`, bookId: 'a', pages: 100 });
   const l = lib([book], log, { dailyTarget: 30 });
   let s = c.streakInfo(l, '2026-11-07');
   assert.equal(s.current, 7);
-  assert.equal(s.inHand, 210, '490 ahead, capped at a week of the target');
-  assert.equal(s.safeUntil, '2026-11-14');
+  assert.equal(s.inHand, 90, '490 ahead, but the pile holds three logs');
+  assert.equal(s.spareLogs, 3);
+  assert.equal(s.logPages, 0);
+  assert.equal(s.safeUntil, '2026-11-10');
   s = c.streakInfo(l, '2026-11-08');
-  assert.equal(s.state, 'lit', 'one missed day changes nothing');
+  assert.equal(s.state, 'lit', 'one missed day burns a log and changes nothing else');
   assert.equal(s.current, 7);
-  s = c.streakInfo(l, '2026-11-14');
-  assert.equal(s.state, 'lit', 'a week in hand carries a week');
-  assert.equal(s.inHand, 0);
-  s = c.streakInfo(l, '2026-11-15');
+  assert.equal(s.spareLogs, 2);
+  s = c.streakInfo(l, '2026-11-10');
+  assert.equal(s.state, 'lit', 'three logs carry three days');
+  assert.equal(s.spareLogs, 0);
+  s = c.streakInfo(l, '2026-11-11');
   assert.equal(s.state, 'waiting');
   assert.equal(s.needToday, 30);
   s = c.streakInfo(l, '2026-11-22');
   assert.equal(s.state, 'out', 'fifteen missed days put it out');
   assert.deepEqual(s.lastRun, { days: 7, to: '2026-11-07' });
+  // part of a log
+  const p = lib([book], [{ date: '2026-11-01', bookId: 'a', pages: 75 }], { dailyTarget: 30 });
+  s = c.streakInfo(p, '2026-11-01');
+  assert.equal(s.spareLogs, 1);
+  assert.equal(s.logPages, 15);
 });
 
 test('streak tiers: kindling, fire, bonfire', () => {

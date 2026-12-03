@@ -118,12 +118,15 @@ export function pagesBetween(byDate, from, to) {
   return s;
 }
 
-/** Pages in hand are capped at this many days of your daily target (STRATEGY §8.10). */
-export const IN_HAND_DAYS = 7;
+/**
+ * Spare logs (STRATEGY §8.11): every daily target's worth of pages read ahead puts a log by the fire, and
+ * you can keep this many. Pages in hand are capped at this many days of your daily target.
+ */
+export const IN_HAND_DAYS = 3;
 
 /**
  * The streak is a run of days on schedule (STRATEGY §8.9, §8.10). Each day uses up that day's target and
- * every page read goes into hand, up to a week of your daily target, so reading ahead carries you through
+ * every page read goes into hand, up to three days of your daily target (the spare logs), so reading ahead carries you through
  * quiet days. A day you read on and end on schedule adds to the run; an unread day covered by pages in
  * hand (or an unread day off) holds the run without adding to it. The run ends on the first day that
  * finishes behind; the next starts afresh, with nothing in hand and nothing owed. A page read on a day
@@ -202,7 +205,8 @@ export const STREAK_MILESTONES = [7, 14, 30, 50, 100, 200, 365, 500, 1000];
  *  'none'    nothing has ever been read
  * tier: 0 kindling (1–6 days) · 1 fire (7–29) · 2 bonfire (30+)
  * Pages from past reads are estimates and never count (STRATEGY §5.5).
- * inHand: pages ahead of schedule now; safeUntil: the last day the run survives if you read nothing more.
+ * inHand: pages ahead of schedule now; spareLogs: whole days of target in hand (0–3), with logPages more
+ * towards the next; safeUntil: the last day the run survives if you read nothing more.
  */
 export function streakInfo(lib, today) {
   const byDate = pagesByDate(lib, { actual: true });
@@ -252,13 +256,17 @@ export function streakInfo(lib, today) {
     }
   }
 
+  const per = settings.dailyTarget > 0 ? settings.dailyTarget : 0;
+  const spareLogs = per ? Math.min(IN_HAND_DAYS, Math.floor(inHand / per)) : 0;
+  const logPages = per && spareLogs < IN_HAND_DAYS ? Math.round(inHand - spareLogs * per) : 0;
+
   const best = bestRun(days, days.length ? days[0].date : today);
   const next = STREAK_MILESTONES.find((m) => m > current) || null;
   const yearFrom = startOfYear(today);
   const readingDaysThisYear = dates.filter((d) => d >= yearFrom && d <= today).length;
   return {
     state, current, since, best, lastRun, readingDaysThisYear,
-    readToday: pagesToday > 0, pagesToday, targetToday, needToday, inHand, safeUntil,
+    readToday: pagesToday > 0, pagesToday, targetToday, needToday, inHand, spareLogs, logPages, safeUntil,
     tier: current >= 30 ? 2 : current >= 7 ? 1 : 0,
     nextMilestone: next, toNext: next ? next - current : null,
     lastRead: dates.length ? dates[dates.length - 1] : null,

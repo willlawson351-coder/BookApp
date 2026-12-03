@@ -617,7 +617,7 @@ export function streakSheet(ctx) {
       } else {
         h = `${Words(n)} ${n === 1 ? 'day' : 'days'} running`;
         if (st.state === 'waiting') sub = `The embers are waiting: ${pp(st.needToday)} more today keep it going.`;
-        else if (!st.readToday && st.targetToday > 0) sub = 'Today is covered by pages in hand. Read a page to add it to the run.';
+        else if (!st.readToday && st.targetToday > 0) sub = 'A spare log is keeping it in today. Read a page to add today to the run.';
         else sub = n === 1 ? 'It starts here.' : `on schedule since ${fmtLong(st.since)}`;
       }
       // the last fortnight, as little books (faded: the day finished behind)
@@ -637,7 +637,7 @@ export function streakSheet(ctx) {
         }
         if (dayTarget(lib.settings, d) === 0) return `<span class="off" title="${esc(`${fmtShort(d)}: a day off`)}"></span>`;
         if (d === t) return `<span class="today-empty" title="Today: nothing yet"></span>`;
-        if (rec && !rec.behind && rec.run > 0) return `<span class="carried" title="${esc(`${fmtShort(d)}: no reading, carried by pages in hand`)}"></span>`;
+        if (rec && !rec.behind && rec.run > 0) return `<span class="carried" title="${esc(`${fmtShort(d)}: no reading, a spare log kept it in`)}"></span>`;
         return `<span class="miss" title="${esc(`${fmtShort(d)}: no reading`)}"></span>`;
       }).join('');
       const best = st.best.days
@@ -646,8 +646,11 @@ export function streakSheet(ctx) {
       const next = st.nextMilestone && st.state !== 'out'
         ? `${MILESTONE_NAMES[st.nextMilestone] || `${st.nextMilestone} days`}, in ${st.toNext} ${st.toNext === 1 ? 'day' : 'days'}`
         : st.state === 'out' ? 'a week, from your next day on schedule' : '—';
-      const inHand = st.state === 'lit' && st.inHand > 0
-        ? `${num(st.inHand)} ${st.inHand === 1 ? 'page' : 'pages'}${st.safeUntil && st.safeUntil > t ? ` · safe to ${fmtShortYear(st.safeUntil, y)}` : ''}`
+      const logWords = ['none', 'one', 'two', 'three'];
+      const logs = st.state === 'lit' || st.state === 'waiting'
+        ? st.spareLogs >= 3
+          ? 'three: the pile is full'
+          : `${logWords[st.spareLogs]}${st.logPages > 0 ? `, ${st.logPages} ${st.logPages === 1 ? 'page' : 'pages'} towards the next` : ''}`
         : null;
       const stage = st.state === 'lit' || st.state === 'waiting' ? ['kindling', 'a fire', 'a bonfire'][st.tier] : 'cold logs';
       return `<div class="book-head" style="align-items:center">
@@ -658,12 +661,12 @@ export function streakSheet(ctx) {
         <div class="streak-strip" role="img" aria-label="Reading over the last fourteen days, with the days that fell behind faded">${strip}</div>
         <div style="height:6px;background:var(--plank)"></div>
         <div style="margin-top:16px;border-top:1px solid var(--ink)">
-          ${inHand ? `<div class="leader"><span class="t" style="font-size:18px">In hand</span><span class="fill"></span><span class="v" style="font-size:17px">${esc(inHand)}</span></div>` : ''}
+          ${logs ? `<div class="leader"><span class="t" style="font-size:18px">Spare logs</span><span class="fill"></span><span class="v" style="font-size:17px">${esc(logs)}</span></div>` : ''}
           <div class="leader"><span class="t" style="font-size:18px">Best run</span><span class="fill"></span><span class="v" style="font-size:17px">${esc(best)}</span></div>
           <div class="leader"><span class="t" style="font-size:18px">This year</span><span class="fill"></span><span class="v" style="font-size:17px">${st.readingDaysThisYear} reading ${st.readingDaysThisYear === 1 ? 'day' : 'days'}</span></div>
           <div class="leader"><span class="t" style="font-size:18px">Next milestone</span><span class="fill"></span><span class="v" style="font-size:17px">${esc(next)}</span></div>
         </div>
-        <p class="hint mt-s" style="font-size:15px;line-height:1.45">A day counts when you read and it ends on schedule. Each day uses up its target and every page you read goes into hand, up to a week's worth, so reading ahead carries you through quiet days: they hold the run without adding to it. When the pages in hand run out and a day ends behind, the fire goes out; it lights again, with a clean slate, on the next day you read your target. It grows from kindling into a fire at a week and a bonfire at a month. Days you set to zero in your calendar are days off: they don't break a run.</p>
+        <p class="hint mt-s" style="font-size:15px;line-height:1.45">A day counts when you read your target. Every day's worth of pages you read ahead puts a spare log by the fire, and you can keep three. A day you miss burns a log: the run holds, but doesn't grow. Miss a day with no logs left and the fire goes out; it lights again, with a clean slate, on the next day you read your target. It grows from kindling into a fire at a week and a bonfire at a month. Days you set to zero in your calendar are days off: they don't break a run.</p>
         <div class="actions">
           ${st.state === 'waiting' || st.state === 'out' ? '<button class="btn wide" data-log>Log today\'s pages</button>' : ''}
           <button class="btn ghost wide" data-days-off>Set days off</button>

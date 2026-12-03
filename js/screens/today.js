@@ -53,9 +53,9 @@ function fireButton(s) {
   let label;
   if (s.state === 'out') label = `Streak: the fire is out. Read ${pp(s.needToday)} today to light it again.`;
   else {
-    label = `Streak: ${n} ${n === 1 ? 'day' : 'days'} on schedule`;
+    label = `Streak: ${n} ${n === 1 ? 'day' : 'days'} on schedule, ${s.spareLogs} spare ${s.spareLogs === 1 ? 'log' : 'logs'}`;
     if (s.state === 'waiting') label += `; ${pp(s.needToday)} more today keep it going`;
-    else if (!s.readToday && s.targetToday > 0) label += '; today is covered by pages in hand';
+    else if (!s.readToday && s.targetToday > 0) label += '; a spare log is keeping it in today';
   }
   const caption = s.state === 'out' ? '<i>out</i>' : `<b>${n}</b> <i>${n === 1 ? 'day' : 'days'}</i>`;
   return `<button class="streak-btn" data-act="streak" aria-label="${esc(label)}">

@@ -138,7 +138,7 @@ Goal states: *Upcoming* (before S), *On track* (within ±½ day), *Ahead*, *Behi
 ### 5.3 Pages-per-day analytics
 - Average per day over a period = pages logged ÷ days in the period (up to today)
 - Average per *reading* day = pages ÷ days with > 0 pages
-- Streak = days you read on and that end on schedule (§8.9, §8.10), ending today (or yesterday, while today is still short); missed days covered by pages in hand hold the run
+- Streak = days you read on and that end on schedule (§8.9–8.11), ending today (or yesterday, while today is still short); a missed day covered by a spare log holds the run
 
 ### 5.4 Reading-list forecast
 Walk the list in order: currently-reading books' remaining pages first, then each Up next
@@ -248,6 +248,22 @@ A sage-green band sits at the top of each screen, on a pale sage background, wit
 | Dark mode | Follows the phone's setting; charcoal (not navy) surfaces, the same greens stepped lighter |
 
 Exact colours are to be confirmed against contrast checks during the build.
+
+### 8.11 Spare logs (3 Dec 2026)
+After looking at how other apps handle a missed day (Duolingo's streak freezes, Beeminder's capped safety buffer,
+Apple's paused rings, Strava's weekly streaks), the cushion of §8.10 becomes something you can see and count:
+- Every daily target's worth of pages read ahead puts a **spare log** by the fire. **You can keep three**
+  (`IN_HAND_DAYS` in `calc.js`). Part of a log still counts: twenty pages ahead means today needs ten.
+- A missed day burns a log: the run holds but doesn't grow. A missed day with no logs left ends it.
+- Seven days at 100 a day fills the pile in two days; miss a day and two logs are left; miss a fortnight and the
+  fire is out on the fourth day.
+- The streak page shows *Spare logs* ("two, 12 pages towards the next"); a day kept in by a log is an ochre line
+  in the fortnight.
+- A decay ("discount factor") was considered and set aside: no app we found uses one, and a cover that shrinks by
+  itself is hard to show or explain.
+- Next (mock-ups on the canvas page *Streaks: graded heat and spare logs*): heat graded with the run instead of
+  three fixed steps (a stove, or the campfire redrawn for autumn), the number beside the symbol, and the logs drawn
+  stacked beside it.
 
 ### 8.10 A cushion, not a bank (3 Dec 2026)
 Feedback on §8.9: "if you read 100 pages a day for a week and then miss 1 day that shouldn't impact your
