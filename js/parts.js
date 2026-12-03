@@ -199,46 +199,115 @@ export function stars(r) {
 }
 
 // ---------------------------------------------------------------------------
-// The streak campfire (STRATEGY §8.8). state: lit | waiting | out; tier 0 kindling · 1 fire · 2 bonfire.
+// The streak stove (STRATEGY §8.12)
 // ---------------------------------------------------------------------------
-let fireN = 0;
-export function campfire(state = 'lit', tier = 0, size = 1) {
-  const u = `cf${++fireN}`;
-  const w = Math.round(76 * size), h = Math.round(68 * size);
-  const out = state === 'out' || state === 'none';
-  const c = out
-    ? { a: '#5C5248', b: '#4E463E', up: '#655B50', end: '#9E948A' }
-    : { a: '#6B4A32', b: '#5E4029', up: '#7A5638', end: '#C9A27A' };
-  const back = tier === 2
-    ? `<rect x="22" y="40" width="34" height="8" rx="4" fill="${c.up}" transform="rotate(-62 38 48)"/><rect x="22" y="40" width="34" height="8" rx="4" fill="${c.a}" transform="rotate(62 38 48)"/>`
-    : '';
-  const logs = `<rect x="10" y="52" width="56" height="9" rx="4.5" fill="${c.a}" transform="rotate(-14 38 56)"/>
-    <rect x="10" y="52" width="56" height="9" rx="4.5" fill="${c.b}" transform="rotate(14 38 56)"/>
-    <ellipse cx="12" cy="61" rx="3" ry="4.5" fill="${c.end}" transform="rotate(-14 38 56)"/>
-    <ellipse cx="64" cy="61" rx="3" ry="4.5" fill="${c.end}" transform="rotate(14 38 56)"/>`;
-  const stones = [6, 18, 58, 70].map((x) => `<ellipse cx="${x}" cy="64" rx="5" ry="3.2" fill="#B8AC96"/>`).join('');
-  let fl = '';
-  if (state === 'lit') {
-    const s = [0.62, 0.85, 1.12][tier] || 0.62;
-    fl = `<g transform="translate(38 56) scale(${s}) translate(-38 -56)">
-      <circle class="cf-glow" cx="38" cy="36" r="30" fill="url(#gw${u})"/>
-      <path class="cf-flame" d="M38 6 C 50 22, 56 34, 50 50 C 46 56, 30 56, 26 50 C 20 36, 28 22, 38 6 Z" fill="#A5452F"/>
-      <path class="cf-flame2" d="M38 18 C 46 28, 49 38, 45 49 C 42 54, 34 54, 31 49 C 27 38, 31 28, 38 18 Z" fill="url(#fl${u})"/>
-      <path class="cf-flame" d="M38 32 C 42 38, 43 44, 40 50 C 38 52, 36 52, 35 50 C 33 44, 34 38, 38 32 Z" fill="#FFF1C4"/>
-      <circle class="cf-spark" cx="30" cy="14" r="1.2" fill="#F2B24A"/><circle class="cf-spark2" cx="46" cy="10" r="1" fill="#F2B24A"/>
-    </g>`;
-  } else if (state === 'waiting') {
-    // embers: the run is alive, waiting for today's pages
-    fl = `<circle class="cf-glow" cx="38" cy="52" r="22" fill="url(#gw${u})"/>
-      <path class="cf-glow" d="M30 53 C 33 49, 36 50, 38 47 C 40 50, 44 49, 47 53 Z" fill="#E58A3A" opacity="0.85"/>
-      <circle class="cf-glow" cx="32" cy="55" r="2.4" fill="#F2B24A"/><circle class="cf-glow" cx="41" cy="52" r="2.8" fill="#FFB347"/><circle class="cf-glow" cx="46" cy="56" r="2" fill="#F2B24A"/>`;
-  } else if (state === 'out') {
-    fl = `<path class="cf-smoke" d="M38 48 C 34 42, 42 36, 37 29 C 33 23, 41 19, 38 12" fill="none" stroke="#A89A85" stroke-width="1.4" stroke-linecap="round"/>
-      <path class="cf-smoke2" d="M41 47 C 45 41, 38 36, 43 30" fill="none" stroke="#B8AC96" stroke-width="1.2" stroke-linecap="round"/>`;
+// ---------- heat: 0 at day 0, 1 from about 120 days; logarithmic, so early days move it most ----------
+/** How hot the stove burns after `d` days on schedule: 0 to 1, fastest early, full at about four months. */
+export const heat = (d) => Math.max(0, Math.min(1, Math.log(1 + d) / Math.log(121)));
+const RAMP = [[0, '#7A3019'], [0.25, '#A5452F'], [0.5, '#C9672A'], [0.75, '#E9A23B'], [1, '#FFE6A8']];
+const hex = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+export function ramp(t) {
+  t = Math.max(0, Math.min(1, t));
+  for (let i = 1; i < RAMP.length; i++) {
+    if (t <= RAMP[i][0]) {
+      const [t0, c0] = RAMP[i - 1], [t1, c1] = RAMP[i];
+      const k = (t - t0) / (t1 - t0);
+      const a = hex(c0), b = hex(c1);
+      return '#' + a.map((v, j) => Math.round(v + (b[j] - v) * k).toString(16).padStart(2, '0')).join('');
+    }
   }
-  return `<svg class="campfire" width="${w}" height="${h}" viewBox="0 0 76 68" aria-hidden="true" focusable="false">
-    <defs>
-      <linearGradient id="fl${u}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#C9672A"/><stop offset="0.45" stop-color="#F2B24A"/><stop offset="1" stop-color="#FFF1C4"/></linearGradient>
-      <radialGradient id="gw${u}" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#FFD98A" stop-opacity="0.75"/><stop offset="1" stop-color="#FFD98A" stop-opacity="0"/></radialGradient>
-    </defs>${back}${fl}${logs}${stones}</svg>`;
+  return RAMP[RAMP.length - 1][1];
 }
+let stoveN = 0;
+const FLAME_OUT = 'M38 6 C 50 22, 56 34, 50 50 C 46 56, 30 56, 26 50 C 20 36, 28 22, 38 6 Z';
+const FLAME_MID = 'M38 18 C 46 28, 49 38, 45 49 C 42 54, 34 54, 31 49 C 27 38, 31 28, 38 18 Z';
+const FLAME_IN = 'M38 32 C 42 38, 43 44, 40 50 C 38 52, 36 52, 35 50 C 33 44, 34 38, 38 32 Z';
+
+/** A small woodpile seen end-on: up to three logs, empty places dashed. */
+export function woodpile(n, x, y, s = 1) {
+  const spots = [[0, 0], [11, 0], [5.5, -9.5]];
+  return `<g transform="translate(${x} ${y}) scale(${s})">${spots.map(([px, py], i) => i < n
+    ? `<circle cx="${px + 5}" cy="${py - 5}" r="5.2" fill="#5E4029"/><circle cx="${px + 5}" cy="${py - 5}" r="4" fill="#C9A27A"/><circle cx="${px + 5}" cy="${py - 5}" r="2.4" fill="none" stroke="#A47E58" stroke-width="0.8"/><circle cx="${px + 5}" cy="${py - 5}" r="0.8" fill="#8A6240"/>`
+    : `<circle cx="${px + 5}" cy="${py - 5}" r="4.8" fill="none" stroke="#A89A85" stroke-width="0.9" stroke-dasharray="2 1.6"/>`).join('')}</g>`;
+}
+
+/**
+ * The streak stove (STRATEGY §8.12). state: lit | waiting | out | none. `days` sets the heat: the colour warms on
+ * a smooth curve and details arrive one at a time (embers, more flame, sparks, a kettle, steam, a glowing flue and
+ * top), so no two neighbouring days look the same. `logs`: spare logs (0–3), stacked end-on beside it.
+ */
+export function stove(days, { state = 'lit', logs = 0, size = 1, pile = true } = {}) {
+  const u = `st${++stoveN}`;
+  const h = state === 'lit' ? heat(days) : state === 'waiting' ? 0.08 : 0;
+  const W = pile ? 112 : 84;
+  const w = Math.round(W * size), H = Math.round(120 * size);
+  const out = state === 'out' || state === 'none';
+  const iron = out ? ['#3B3631', '#57504A'] : ['#2E2520', '#4B3E34'];
+  const fire = ramp(h), hot = ramp(Math.min(1, h + 0.25)), deep = ramp(Math.max(0, h - 0.3));
+  const k = 0.32 + 0.38 * h; // flame size inside the door
+  let inner = '';
+  if (state === 'lit') {
+    inner = `<circle cx="42" cy="70" r="${18 + 10 * h}" fill="url(#g${u})" class="st-glow"/>
+      <g transform="translate(42 76) scale(${k.toFixed(3)}) translate(-38 -52)">
+        <path class="st-flame" d="${FLAME_OUT}" fill="${deep}"/>
+        <path class="st-flame2" d="${FLAME_MID}" fill="${fire}"/>
+        <path class="st-flame" d="${FLAME_IN}" fill="${hot}"/>
+      </g>`;
+  } else if (state === 'waiting') {
+    inner = `<circle cx="42" cy="74" r="12" fill="url(#g${u})" class="st-glow"/>
+      <circle class="st-glow" cx="36" cy="74" r="1.6" fill="#E58A3A"/><circle class="st-glow" cx="43" cy="73" r="2" fill="#F2B24A"/><circle class="st-glow" cx="48" cy="75" r="1.4" fill="#E58A3A"/>`;
+  }
+  // details that arrive one by one as the run grows, so neighbouring days look different
+  const lit = state === 'lit';
+  const d = lit ? days : 0;
+  const tongue = (x, sc) => `<g transform="translate(${x} 77) scale(${(k * sc).toFixed(3)}) translate(-38 -52)"><path class="st-flame2" d="${FLAME_MID}" fill="${fire}"/><path class="st-flame" d="${FLAME_IN}" fill="${hot}"/></g>`;
+  const tongues = (d >= 4 ? tongue(35, 0.55) : '') + (d >= 10 ? tongue(49, 0.6) : '');
+  const nEmbers = lit ? Math.min(7, Math.floor((d + 1) / 2)) : state === 'waiting' ? 2 : 0;
+  const embers = `<rect x="29" y="83.6" width="26" height="2.8" rx="1" fill="#1A1310"/>${Array.from({ length: nEmbers }, (_, i) => `<circle class="st-glow" cx="${31 + i * 3.6}" cy="85" r="0.95" fill="${ramp(Math.min(1, h + 0.25))}"/>`).join('')}`;
+  const nSparks = d >= 90 ? 3 : d >= 40 ? 2 : d >= 14 ? 1 : 0;
+  const sparks = [[40, -11, 'st-spark'], [45, -15, 'st-spark2'], [38, -19, 'st-spark']].slice(0, nSparks).map(([x, y, c]) => `<circle class="${c}" cx="${x}" cy="${y}" r="1.1" fill="${hot}"/>`).join('');
+  const kettle = d >= 21 ? `<path d="M15 26 L9.5 21 L11 20.2 L16.5 24.2 Z" fill="#9A5A2E"/>
+    <path d="M14 30.5 C 13 24, 16 20.5, 21 20.5 C 26 20.5, 29 24, 28 30.5 Z" fill="#B26B3A"/>
+    <path d="M16.5 27 C 16.5 24, 18 22.5, 20 22" fill="none" stroke="#E2B07A" stroke-width="1" stroke-linecap="round" opacity="0.8"/>
+    <path d="M17 20.6 C 17 15.5, 25 15.5, 25 20.6" fill="none" stroke="#5E4029" stroke-width="1.3"/>
+    <circle cx="21" cy="19.6" r="1.4" fill="#5E4029"/>
+    ${d >= 30 ? `<path class="st-smoke" d="M9.5 19 C 7 15, 11 12, 8.5 7" fill="none" stroke="#FFFFFF" stroke-opacity="0.7" stroke-width="1.2" stroke-linecap="round"/>` : ''}
+    ${d >= 60 ? `<path class="st-smoke2" d="M11.5 18 C 14 14, 10 11, 12.5 6" fill="none" stroke="#FFFFFF" stroke-opacity="0.6" stroke-width="1" stroke-linecap="round"/>` : ''}` : '';
+  const flueHot = lit ? Math.max(0, (h - 0.72) * 1.8).toFixed(2) : 0;
+  const rimHot = d >= 100 ? `<rect x="8" y="30" width="68" height="7" rx="2" fill="none" stroke="${fire}" stroke-opacity="0.7" stroke-width="1"/>` : '';
+  const logsIn = `<rect x="29" y="73" width="26" height="5" rx="2.5" fill="${out ? '#4A433C' : '#3A2A1E'}" transform="rotate(-8 42 75)"/><rect x="29" y="73" width="26" height="5" rx="2.5" fill="${out ? '#55504A' : '#4A3426'}" transform="rotate(8 42 75)"/>`;
+  const smoke = state === 'out' ? `<path class="st-smoke" d="M42 0 C 38 -6, 46 -11, 41 -18 C 37 -24, 45 -27, 42 -34" fill="none" stroke="#A89A85" stroke-width="1.4" stroke-linecap="round"/>
+      <path class="st-smoke2" d="M45 -2 C 49 -8, 42 -12, 47 -18" fill="none" stroke="#B8AC96" stroke-width="1.2" stroke-linecap="round"/>` : '';
+  const aura = state === 'lit' ? `<circle cx="42" cy="66" r="${26 + 26 * h}" fill="url(#a${u})" opacity="${(0.25 + 0.6 * h).toFixed(2)}"/>` : '';
+  const warm = state === 'lit' ? (0.04 + 0.42 * h * h).toFixed(2) : 0;
+  return `<svg class="stove" width="${w}" height="${H}" viewBox="0 -24 ${W} 120" aria-hidden="true" focusable="false">
+    <defs>
+      <radialGradient id="g${u}" cx="0.5" cy="0.6" r="0.5"><stop offset="0" stop-color="${hot}" stop-opacity="0.95"/><stop offset="1" stop-color="${fire}" stop-opacity="0"/></radialGradient>
+      <radialGradient id="a${u}" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="${ramp(Math.min(1, h + 0.15))}" stop-opacity="0.55"/><stop offset="1" stop-color="${fire}" stop-opacity="0"/></radialGradient>
+      <linearGradient id="i${u}" x1="0" x2="1"><stop offset="0" stop-color="${iron[0]}"/><stop offset="0.45" stop-color="${iron[1]}"/><stop offset="1" stop-color="${iron[0]}"/></linearGradient>
+      <radialGradient id="w${u}" cx="0.5" cy="0.62" r="0.62"><stop offset="0" stop-color="${fire}" stop-opacity="${warm}"/><stop offset="1" stop-color="${fire}" stop-opacity="0"/></radialGradient>
+      <clipPath id="c${u}"><path d="M27 78 V58 A15 9 0 0 1 57 58 V78 Z"/></clipPath>
+    </defs>
+    ${aura}
+    ${smoke}
+    <rect x="35" y="-8" width="14" height="40" fill="url(#i${u})"/>
+    <rect x="35" y="-8" width="14" height="40" fill="${fire}" opacity="${flueHot}"/>
+    ${sparks}
+    <rect x="32" y="22" width="20" height="5" rx="1" fill="${iron[0]}"/>
+    <rect x="16" y="86" width="6" height="6" fill="${iron[0]}"/><rect x="62" y="86" width="6" height="6" fill="${iron[0]}"/>
+    <rect x="8" y="30" width="68" height="7" rx="2" fill="${iron[0]}"/>
+    <rect x="12" y="35" width="60" height="53" rx="7" fill="url(#i${u})"/>
+    <rect x="12" y="35" width="60" height="53" rx="7" fill="url(#w${u})"/>
+    <rect x="22" y="45" width="40" height="37" rx="3" fill="${iron[0]}" stroke="${state === 'lit' ? ramp(h) : '#5A4A3E'}" stroke-opacity="${state === 'lit' ? (0.35 + 0.6 * h).toFixed(2) : 1}" stroke-width="1.2"/>
+    <path d="M27 78 V58 A15 9 0 0 1 57 58 V78 Z" fill="${out ? '#2A2622' : '#1A1310'}"/>
+    <g clip-path="url(#c${u})">${logsIn}${inner}${lit ? tongues : ''}</g>
+    ${embers}${kettle}${rimHot}
+    <path d="M27 78 V58 A15 9 0 0 1 57 58 V78 Z" fill="none" stroke="#6B5A4B" stroke-width="1.2"/>
+    <path d="M30 60 L34 56" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="1.4" stroke-linecap="round"/>
+    <circle cx="58" cy="64" r="2.2" fill="#B9822F"/>
+    <rect x="18" y="38.5" width="48" height="2" rx="1" fill="${iron[1]}" opacity="0.6"/>
+    <rect x="2" y="92" width="${pile ? 108 : 80}" height="5" rx="1" fill="#A89A85"/>
+    ${pile ? woodpile(logs, 82, 91.5, 1.05) : ''}
+  </svg>`;
+}
+

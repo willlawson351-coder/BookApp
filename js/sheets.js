@@ -8,7 +8,7 @@ import { addDays, startOfMonth, endOfMonth, fmtShort, fmtShortYear, fmtLong, yea
 import { searchBooks, suggestTags } from './lookup.js';
 import { sampleLibrary } from './sample.js';
 import { normalise } from './store.js';
-import { stars, cover, campfire } from './parts.js';
+import { stars, cover, stove, heat } from './parts.js';
 import { words, Words, num } from './words.js';
 
 const starButtons = (value, act = 'star') => `<div class="stars" role="group" aria-label="Rating">${[1, 2, 3, 4, 5].map((n) =>
@@ -594,7 +594,7 @@ export async function loadSample(ctx) {
 export { suggestTags, genreOf, stars, Words };
 
 // ---------------------------------------------------------------------------
-// Your streak (tap the campfire on Today). STRATEGY §8.8.
+// Your streak (tap the stove on Today). STRATEGY §8.8–8.12.
 // ---------------------------------------------------------------------------
 const MILESTONE_NAMES = { 7: 'a week', 14: 'a fortnight', 30: 'a month', 50: 'fifty days', 100: 'a hundred days', 200: 'two hundred days', 365: 'a year', 500: 'five hundred days', 1000: 'a thousand days' };
 
@@ -652,9 +652,12 @@ export function streakSheet(ctx) {
           ? 'three: the pile is full'
           : `${logWords[st.spareLogs]}${st.logPages > 0 ? `, ${st.logPages} ${st.logPages === 1 ? 'page' : 'pages'} towards the next` : ''}`
         : null;
-      const stage = st.state === 'lit' || st.state === 'waiting' ? ['kindling', 'a fire', 'a bonfire'][st.tier] : 'cold logs';
+      const hh = heat(n);
+      const stage = st.state === 'waiting' ? 'embers'
+        : st.state !== 'lit' ? 'cold iron'
+        : hh < 0.3 ? 'warming up' : hh < 0.55 ? 'drawing well' : hh < 0.75 ? 'burning hot' : hh < 0.95 ? 'roaring' : 'white hot';
       return `<div class="book-head" style="align-items:center">
-          ${campfire(st.state, st.tier, 1.3)}
+          ${stove(n, { state: st.state, logs: st.spareLogs, size: 1 })}
           <div class="txt"><div class="kicker">your streak · ${esc(stage)}</div><h2>${esc(h)}</h2><div class="hint" style="font-size:15px">${esc(sub)}</div></div>
         </div>
         <div class="row mt" style="font-size:15px"><span class="sc">the last fortnight</span><span class="hint" style="font-size:13px">faded = fell behind · dashed = a day off</span></div>
@@ -666,7 +669,7 @@ export function streakSheet(ctx) {
           <div class="leader"><span class="t" style="font-size:18px">This year</span><span class="fill"></span><span class="v" style="font-size:17px">${st.readingDaysThisYear} reading ${st.readingDaysThisYear === 1 ? 'day' : 'days'}</span></div>
           <div class="leader"><span class="t" style="font-size:18px">Next milestone</span><span class="fill"></span><span class="v" style="font-size:17px">${esc(next)}</span></div>
         </div>
-        <p class="hint mt-s" style="font-size:15px;line-height:1.45">A day counts when you read your target. Every day's worth of pages you read ahead puts a spare log by the fire, and you can keep three. A day you miss burns a log: the run holds, but doesn't grow. Miss a day with no logs left and the fire goes out; it lights again, with a clean slate, on the next day you read your target. It grows from kindling into a fire at a week and a bonfire at a month. Days you set to zero in your calendar are days off: they don't break a run.</p>
+        <p class="hint mt-s" style="font-size:15px;line-height:1.45">A day counts when you read your target. Every day's worth of pages you read ahead puts a spare log by the stove, and you can keep three. A day you miss burns a log: the run holds, but doesn't grow. Miss a day with no logs left and the fire goes out; it lights again, with a clean slate, on the next day you read your target. The stove burns a little hotter with every day of the run. Days you set to zero in your calendar are days off: they don't break a run.</p>
         <div class="actions">
           ${st.state === 'waiting' || st.state === 'out' ? '<button class="btn wide" data-log>Log today\'s pages</button>' : ''}
           <button class="btn ghost wide" data-days-off>Set days off</button>

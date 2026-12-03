@@ -249,6 +249,23 @@ A sage-green band sits at the top of each screen, on a pale sage background, wit
 
 Exact colours are to be confirmed against contrast checks during the build.
 
+### 8.12 The stove (3 Dec 2026)
+Chosen from the canvas page *Streaks: graded heat and spare logs*. The campfire becomes a **cast-iron wood stove**,
+and its three fixed steps become **heat graded day by day**:
+- **Heat** follows the run on a smooth curve (`heat()` in `parts.js`: fastest in the first fortnight, full at about
+  four months). The fire behind the glass, the glow on the wall and the iron itself warm from ember red through
+  rust and orange to pale gold.
+- **Details arrive one at a time**, so neighbouring days look different: an ember in the ash lip every other day
+  (up to seven), a second tongue of flame at 4 days and a third at 10, a spark from the flue at 14 (more at 40 and
+  90), a copper kettle at 21 that steams from 30 (more at 60), the flue pipe warming from about 50, and the top
+  glowing at 100.
+- **States:** lit (including a day kept in by a spare log), waiting (embers behind the glass), out (cold iron, a
+  wisp from the flue).
+- **The number** sits beside the stove in Times, a size below the headline (32px), with *days* in small caps.
+- **Spare logs** are drawn stacked end-on beside the stove on the streak page (dashed rings for empty places). They
+  are left off the Today header, where they made the headline wrap on a phone.
+- The streak page's kicker names the heat: warming up · drawing well · burning hot · roaring · white hot.
+
 ### 8.11 Spare logs (3 Dec 2026)
 After looking at how other apps handle a missed day (Duolingo's streak freezes, Beeminder's capped safety buffer,
 Apple's paused rings, Strava's weekly streaks), the cushion of §8.10 becomes something you can see and count:
@@ -261,9 +278,7 @@ Apple's paused rings, Strava's weekly streaks), the cushion of §8.10 becomes so
   in the fortnight.
 - A decay ("discount factor") was considered and set aside: no app we found uses one, and a cover that shrinks by
   itself is hard to show or explain.
-- Next (mock-ups on the canvas page *Streaks: graded heat and spare logs*): heat graded with the run instead of
-  three fixed steps (a stove, or the campfire redrawn for autumn), the number beside the symbol, and the logs drawn
-  stacked beside it.
+- The look that goes with it is §8.12.
 
 ### 8.10 A cushion, not a bank (3 Dec 2026)
 Feedback on §8.9: "if you read 100 pages a day for a week and then miss 1 day that shouldn't impact your
