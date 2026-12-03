@@ -164,9 +164,9 @@ test('past reads saved before the fix are recognised as estimates', () => {
   for (const e of Object.values(raw.log)) delete e.est; // as an older version saved it
   const real = createStore({ storage: memory(), now: (() => { let t = 9000; return () => (t += 1000); })(), today: () => '2026-11-30' });
   const b2 = real.addBook({ title: 'Read daily', pages: 300 });
-  real.logReading(b2, { pages: 20 }, '2026-11-28');
-  real.logReading(b2, { pages: 21 }, '2026-11-29');
-  real.logReading(b2, { pages: 20 }, '2026-11-30');
+  real.logReading(b2, { pages: 30 }, '2026-11-28');
+  real.logReading(b2, { pages: 31 }, '2026-11-29');
+  real.logReading(b2, { pages: 30 }, '2026-11-30');
   const mine = JSON.parse(real.exportJSON()).library;
   const merged = merge(raw, mine);
   assert.ok(Object.values(merged.log).filter((e) => e.bookId === id).every((e) => e.est), 'old spread entries get marked');

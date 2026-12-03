@@ -2,7 +2,7 @@
 import { esc, toast, openSheet, closeSheet, renderSheet, confirmSheet } from './ui.js';
 import {
   readingBooks, listBooks, pagesDone, pagesByDate, dayTarget, goalProgress, genreOf, daysToFinish, listForecast,
-  streakInfo, currentStreak, pagesByDateBook, genreColor,
+  streakInfo, scheduleDays, pagesByDateBook, genreColor,
 } from './calc.js';
 import { addDays, startOfMonth, endOfMonth, fmtShort, fmtShortYear, fmtLong, yearOf, isValidDate, diffDays } from './dates.js';
 import { searchBooks, suggestTags } from './lookup.js';
@@ -605,34 +605,38 @@ export function streakSheet(ctx) {
       const st = streakInfo(lib, t);
       const byDate = pagesByDate(lib, { actual: true });
       const perBook = pagesByDateBook(lib);
+      const sched = new Map(scheduleDays(byDate, t, lib.settings).map((x) => [x.date, x]));
       const n = st.current;
+      const pp = (k) => `${words(k)} ${k === 1 ? 'page' : 'pages'}`;
       let h, sub;
       if (st.state === 'out' || st.state === 'none') {
-        const last = st.lastRead ? currentStreak(byDate, st.lastRead, lib.settings) : 0;
         h = 'The fire is out';
-        sub = st.lastRead
-          ? `Your last run was ${words(last)} ${last === 1 ? 'day' : 'days'}, ending ${fmtShortYear(st.lastRead, y)}. One page lights it again.`
-          : 'Log a page to light it.';
+        sub = st.lastRun
+          ? `Your last run was ${words(st.lastRun.days)} ${st.lastRun.days === 1 ? 'day' : 'days'}, ending ${fmtShortYear(st.lastRun.to, y)}. Read ${pp(st.needToday)} today to light it again.`
+          : `Read ${pp(st.needToday)} today to light it.`;
       } else {
         h = `${Words(n)} ${n === 1 ? 'day' : 'days'} running`;
-        sub = st.state === 'waiting'
-          ? 'The embers are waiting: read a page today to keep it going.'
-          : n === 1 ? 'It starts here.' : `since ${fmtLong(st.since)}`;
+        if (st.state === 'waiting') sub = `The embers are waiting: ${pp(st.needToday)} more today keep it going.`;
+        else sub = n === 1 ? 'It starts here.' : `on schedule since ${fmtLong(st.since)}`;
       }
-      // the last fortnight, as little books
+      // the last fortnight, as little books (faded: the day finished behind)
       const days = [];
       for (let i = 13; i >= 0; i--) days.push(addDays(t, -i));
       const maxP = Math.max(1, ...days.map((d) => byDate.get(d) || 0));
       const strip = days.map((d) => {
         const p = byDate.get(d) || 0;
+        const rec = sched.get(d);
+        const behind = rec && rec.behind && d !== t;
         if (p > 0) {
           const day = perBook.get(d) || {};
           const top = Object.keys(day).sort((a, b) => day[b] - day[a])[0];
           const col = top && lib.books[top] ? genreColor(lib, genreOf(lib.books[top])).bg : '#6B6153';
-          return `<span title="${esc(`${fmtShort(d)}: ${p} pages`)}" style="height:${Math.max(10, Math.round((p / maxP) * 42))}px;background-color:${col};box-shadow:inset -1px 0 0 rgba(0,0,0,0.2)"></span>`;
+          const tip = `${fmtShort(d)}: ${p} ${p === 1 ? 'page' : 'pages'}${behind ? ', fell behind' : ''}`;
+          return `<span${behind ? ' class="behind"' : ''} title="${esc(tip)}" style="height:${Math.max(10, Math.round((p / maxP) * 42))}px;background-color:${col};box-shadow:inset -1px 0 0 rgba(0,0,0,0.2)"></span>`;
         }
         if (dayTarget(lib.settings, d) === 0) return `<span class="off" title="${esc(`${fmtShort(d)}: a day off`)}"></span>`;
         if (d === t) return `<span class="today-empty" title="Today: nothing yet"></span>`;
+        if (rec && rec.counts) return `<span class="carried" title="${esc(`${fmtShort(d)}: no reading, carried by pages in hand`)}"></span>`;
         return `<span class="miss" title="${esc(`${fmtShort(d)}: no reading`)}"></span>`;
       }).join('');
       const best = st.best.days
@@ -640,21 +644,25 @@ export function streakSheet(ctx) {
         : '—';
       const next = st.nextMilestone && st.state !== 'out'
         ? `${MILESTONE_NAMES[st.nextMilestone] || `${st.nextMilestone} days`}, in ${st.toNext} ${st.toNext === 1 ? 'day' : 'days'}`
-        : st.state === 'out' ? 'a week, from your next page' : '—';
+        : st.state === 'out' ? 'a week, from your next day on schedule' : '—';
+      const inHand = st.state === 'lit' && st.inHand > 0
+        ? `${num(st.inHand)} ${st.inHand === 1 ? 'page' : 'pages'}${st.safeUntil && st.safeUntil > t ? ` · safe to ${fmtShortYear(st.safeUntil, y)}` : ''}`
+        : null;
       const stage = st.state === 'lit' || st.state === 'waiting' ? ['kindling', 'a fire', 'a bonfire'][st.tier] : 'cold logs';
       return `<div class="book-head" style="align-items:center">
           ${campfire(st.state, st.tier, 1.3)}
           <div class="txt"><div class="kicker">your streak · ${esc(stage)}</div><h2>${esc(h)}</h2><div class="hint" style="font-size:15px">${esc(sub)}</div></div>
         </div>
-        <div class="row mt" style="font-size:15px"><span class="sc">the last fortnight</span><span class="hint" style="font-size:13px">dashed ochre = a day off</span></div>
-        <div class="streak-strip" role="img" aria-label="Reading over the last fourteen days">${strip}</div>
+        <div class="row mt" style="font-size:15px"><span class="sc">the last fortnight</span><span class="hint" style="font-size:13px">faded = fell behind · dashed = a day off</span></div>
+        <div class="streak-strip" role="img" aria-label="Reading over the last fourteen days, with the days that fell behind faded">${strip}</div>
         <div style="height:6px;background:var(--plank)"></div>
         <div style="margin-top:16px;border-top:1px solid var(--ink)">
+          ${inHand ? `<div class="leader"><span class="t" style="font-size:18px">In hand</span><span class="fill"></span><span class="v" style="font-size:17px">${esc(inHand)}</span></div>` : ''}
           <div class="leader"><span class="t" style="font-size:18px">Best run</span><span class="fill"></span><span class="v" style="font-size:17px">${esc(best)}</span></div>
           <div class="leader"><span class="t" style="font-size:18px">This year</span><span class="fill"></span><span class="v" style="font-size:17px">${st.readingDaysThisYear} reading ${st.readingDaysThisYear === 1 ? 'day' : 'days'}</span></div>
           <div class="leader"><span class="t" style="font-size:18px">Next milestone</span><span class="fill"></span><span class="v" style="font-size:17px">${esc(next)}</span></div>
         </div>
-        <p class="hint mt-s" style="font-size:15px;line-height:1.45">A day counts when you log a page. The fire grows from kindling into a fire at a week and a bonfire at a month. Days you set to zero in your calendar are days off: they don't break a run.</p>
+        <p class="hint mt-s" style="font-size:15px;line-height:1.45">A day counts when it ends on schedule. Each day uses up its target and every page you read goes into hand, so reading ahead carries you through a quiet day. Fall behind and the fire goes out; it lights again, with a clean slate, on the next day you read your target. It grows from kindling into a fire at a week and a bonfire at a month. Days you set to zero in your calendar are days off: they don't break a run.</p>
         <div class="actions">
           ${st.state === 'waiting' || st.state === 'out' ? '<button class="btn wide" data-log>Log today\'s pages</button>' : ''}
           <button class="btn ghost wide" data-days-off>Set days off</button>

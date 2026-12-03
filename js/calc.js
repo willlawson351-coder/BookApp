@@ -119,39 +119,67 @@ export function pagesBetween(byDate, from, to) {
 }
 
 /**
- * A day off is a day whose target you've set to zero (STRATEGY §8.8). Unread days off don't break a
- * streak and don't add to it; a page read on a day off still counts.
+ * The streak is a run of days on schedule (STRATEGY §8.8). Each day uses up that day's target and every
+ * page read adds to what you have in hand, so pages read ahead carry you through a quiet day. The run
+ * ends on the first day that finishes behind; the next run starts afresh, with nothing in hand and
+ * nothing owed. A day off (a day whose target you've set to zero) left unread pauses a run: it doesn't
+ * break it or add to it; a page read on a day off still counts. Walks every day from the first page logged to `to` and returns one record a day:
+ *   { date, pages, target, inHand (pages ahead at the end of the day), run (days in the run so far),
+ *     counts (the day added to the run), behind (the day finished behind) }
+ * The last day, if it is `today`, is still in progress: being behind there means "not yet", not "out".
  */
-function isDayOff(settings, d) {
-  return !!settings && dayTarget(settings, d) === 0;
+export function scheduleDays(byDate, to, settings = null) {
+  let first = null;
+  for (const [d, p] of byDate) if (p > 0 && (!first || d < first)) first = d;
+  const days = [];
+  if (!first || first > to) return days;
+  let run = 0, inHand = 0;
+  for (const d of range(first, to)) {
+    const pages = Math.max(0, byDate.get(d) || 0);
+    const target = settings ? dayTarget(settings, d) : 0;
+    const off = target === 0 && pages === 0;
+    let counts = false, behind = false;
+    if (run === 0 && off) {
+      // nothing to start a run with
+    } else {
+      inHand += pages - target;
+      if (inHand < 0) { behind = true; run = 0; inHand = 0; }
+      else if (!off) { counts = true; run++; }
+    }
+    days.push({ date: d, pages, target, inHand, run, counts, behind });
+  }
+  return days;
 }
 
-/** Days in a row with reading, ending today (or yesterday if nothing is logged yet today). */
+/** Days on schedule in a row, ending today (or yesterday, while today's pages aren't in yet). */
 export function currentStreak(byDate, today, settings = null) {
-  let d = (byDate.get(today) || 0) > 0 ? today : addDays(today, -1);
-  let n = 0;
-  for (let guard = 0; guard < 4000; guard++) {
-    if ((byDate.get(d) || 0) > 0) n++;
-    else if (!isDayOff(settings, d)) break;
-    d = addDays(d, -1);
-  }
-  return n;
+  const days = scheduleDays(byDate, today, settings);
+  if (!days.length) return 0;
+  const last = days[days.length - 1];
+  if (last.date === today && last.behind) return days.length > 1 ? days[days.length - 2].run : 0;
+  return last.run;
 }
 
 export function longestStreak(byDate, from, to, settings = null) {
   return longestRun(byDate, from, to, settings).days;
 }
 
-/** The longest run of reading days between two dates: { days, from, to }. */
+/** The longest run of days on schedule between two dates: { days, from, to }. */
 export function longestRun(byDate, from, to, settings = null) {
+  return bestRun(scheduleDays(byDate, to, settings), from);
+}
+
+function bestRun(days, from) {
   let best = { days: 0, from: null, to: null };
   let run = 0, start = null;
-  for (const d of range(from, to)) {
-    if ((byDate.get(d) || 0) > 0) {
-      if (!run) start = d;
+  for (const day of days) {
+    if (day.date < from) continue;
+    if (day.behind) run = 0;
+    else if (day.counts) {
+      if (!run) start = day.date;
       run++;
-      if (run > best.days) best = { days: run, from: start, to: d };
-    } else if (!isDayOff(settings, d)) run = 0;
+      if (run > best.days) best = { days: run, from: start, to: day.date };
+    }
   }
   return best;
 }
@@ -160,43 +188,74 @@ export const STREAK_MILESTONES = [7, 14, 30, 50, 100, 200, 365, 500, 1000];
 
 /**
  * Everything the campfire needs. state:
- *  'lit'     read today (or today is a day off and the run is alive)
- *  'waiting' the run is alive but today's pages aren't in yet
- *  'out'     the run has ended
+ *  'lit'     on schedule today: today's target is read, or covered by pages in hand (or it's a day off)
+ *  'waiting' the run is alive through yesterday, but today still needs `needToday` pages
+ *  'out'     there's no run: `needToday` pages today light it again
  *  'none'    nothing has ever been read
  * tier: 0 kindling (1–6 days) · 1 fire (7–29) · 2 bonfire (30+)
+ * Pages from past reads are estimates and never count (STRATEGY §5.5).
+ * inHand: pages ahead of schedule now; safeUntil: the last day the run survives if you read nothing more.
  */
 export function streakInfo(lib, today) {
   const byDate = pagesByDate(lib, { actual: true });
   const settings = lib.settings;
-  const readToday = (byDate.get(today) || 0) > 0;
-  const current = currentStreak(byDate, today, settings);
+  const days = scheduleDays(byDate, today, settings);
   const dates = [...byDate.keys()].filter((d) => byDate.get(d) > 0).sort();
+  const t = days.length && days[days.length - 1].date === today ? days[days.length - 1] : null;
+  const prev = t ? days[days.length - 2] || null : days[days.length - 1] || null;
+  const carried = prev ? prev.run : 0;
+  const inHandBefore = prev ? prev.inHand : 0;
+  const pagesToday = byDate.get(today) || 0;
+  const targetToday = dayTarget(settings, today);
+
   let state;
   if (!dates.length) state = 'none';
-  else if (readToday) state = 'lit';
-  else if (current > 0) state = isDayOff(settings, today) ? 'lit' : 'waiting';
+  else if (t && !t.behind && t.run > 0) state = 'lit';
+  else if (carried > 0) state = 'waiting';
   else state = 'out';
-  // the first reading day of the current run
+  const current = state === 'lit' ? t.run : state === 'waiting' ? carried : 0;
+  const needToday = state !== 'lit'
+    ? Math.max(1, Math.ceil(targetToday - pagesToday - (state === 'waiting' ? inHandBefore : 0)))
+    : 0;
+
+  // the run's first day, and the most recent run that has ended
+  const end = state === 'lit' ? days.length - 1 : state === 'waiting' ? days.length - (t ? 2 : 1) : -1;
   let since = null;
-  if (current > 0) {
-    let d = readToday ? today : addDays(today, -1);
-    for (let guard = 0; guard < 4000; guard++) {
-      if ((byDate.get(d) || 0) > 0) since = d;
-      else if (!isDayOff(settings, d)) break;
-      d = addDays(d, -1);
+  for (let i = end; i >= 0; i--) {
+    if (days[i].behind) break;
+    if (days[i].counts && days[i].run === 1) { since = days[i].date; break; }
+  }
+  let lastRun = null, lastCount = null;
+  const settled = t && t.behind ? days.length - 1 : days.length; // today, while behind, is still in progress
+  for (let i = 0; i < settled; i++) {
+    if (days[i].behind && i > 0 && days[i - 1].run > 0) lastRun = { days: days[i - 1].run, to: lastCount };
+    if (days[i].counts) lastCount = days[i].date;
+  }
+
+  // how long the pages in hand last if you read nothing more
+  const inHand = state === 'lit' ? t.inHand : 0;
+  let safeUntil = state === 'lit' ? today : null;
+  if (state === 'lit' && settings.dailyTarget > 0) {
+    let left = inHand;
+    for (let d = addDays(today, 1), i = 0; i < 366; i++, d = addDays(d, 1)) {
+      left -= dayTarget(settings, d);
+      if (left < 0) break;
+      safeUntil = d;
     }
   }
-  const best = dates.length ? longestRun(byDate, dates[0], today, settings) : { days: 0, from: null, to: null };
+
+  const best = bestRun(days, days.length ? days[0].date : today);
   const next = STREAK_MILESTONES.find((m) => m > current) || null;
   const yearFrom = startOfYear(today);
   const readingDaysThisYear = dates.filter((d) => d >= yearFrom && d <= today).length;
   return {
-    state, current, since, best, readingDaysThisYear,
+    state, current, since, best, lastRun, readingDaysThisYear,
+    pagesToday, targetToday, needToday, inHand, safeUntil,
     tier: current >= 30 ? 2 : current >= 7 ? 1 : 0,
     nextMilestone: next, toNext: next ? next - current : null,
     lastRead: dates.length ? dates[dates.length - 1] : null,
   };
+
 }
 
 /** Average pages a day over the last `days` days, today included. */

@@ -374,4 +374,6 @@ nav.tabs a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--
 .streak-strip span { flex: 1; border-radius: 1px 1px 0 0; }
 .streak-strip .off { border: 1px dashed var(--ochre); height: 34px; border-radius: 0; }
 .streak-strip .miss { height: 3px; background: #A89A85; }
+.streak-strip .behind { opacity: 0.4; }
+.streak-strip .carried { height: 3px; background: var(--ochre); }
 .streak-strip .today-empty { height: 30px; border: 1px dashed #A89A85; border-radius: 0; }

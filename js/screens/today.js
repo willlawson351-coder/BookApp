@@ -49,9 +49,14 @@ export function render(ctx) {
 function fireButton(s) {
   if (s.state === 'none') return '';
   const n = s.current;
-  const label = s.state === 'out'
-    ? 'Streak: the fire is out. Read a page to light it again.'
-    : `Streak: ${n} ${n === 1 ? 'day' : 'days'} running${s.state === 'waiting' ? ', waiting for today\'s pages' : ''}`;
+  const pp = (k) => `${k} ${k === 1 ? 'page' : 'pages'}`;
+  let label;
+  if (s.state === 'out') label = `Streak: the fire is out. Read ${pp(s.needToday)} today to light it again.`;
+  else {
+    label = `Streak: ${n} ${n === 1 ? 'day' : 'days'} on schedule`;
+    if (s.state === 'waiting') label += `; ${pp(s.needToday)} more today keep it going`;
+    else if (!s.pagesToday && s.targetToday > 0) label += ', carried today by pages in hand';
+  }
   const caption = s.state === 'out' ? '<i>out</i>' : `<b>${n}</b> <i>${n === 1 ? 'day' : 'days'}</i>`;
   return `<button class="streak-btn" data-act="streak" aria-label="${esc(label)}">
     ${campfire(s.state, s.tier, 0.9)}

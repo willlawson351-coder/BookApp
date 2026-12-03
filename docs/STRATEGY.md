@@ -138,7 +138,7 @@ Goal states: *Upcoming* (before S), *On track* (within ±½ day), *Ahead*, *Behi
 ### 5.3 Pages-per-day analytics
 - Average per day over a period = pages logged ÷ days in the period (up to today)
 - Average per *reading* day = pages ÷ days with > 0 pages
-- Streak = consecutive days with > 0 pages, ending today (or yesterday, if nothing logged yet today)
+- Streak = consecutive days that end on schedule (§8.9), ending today (or yesterday, while today is still short)
 
 ### 5.4 Reading-list forecast
 Walk the list in order: currently-reading books' remaining pages first, then each Up next
@@ -248,6 +248,22 @@ A sage-green band sits at the top of each screen, on a pale sage background, wit
 | Dark mode | Follows the phone's setting; charcoal (not navy) surfaces, the same greens stepped lighter |
 
 Exact colours are to be confirmed against contrast checks during the build.
+
+### 8.9 The streak follows the schedule (3 Dec 2026)
+The streak used to count days with at least one page. It now counts **days that end on schedule**, so it
+says the same kind of thing as the rest of the app (pages a day, ahead or behind):
+- Each day uses up that day's target; every page read goes **into hand**. A day counts while what's in hand
+  is zero or more, so reading ahead carries you through a quiet day. Nothing in hand: you need the day's target.
+- The first day that ends behind puts the fire out. The next run starts **with a clean slate**: no debt carried,
+  so one bad week can't keep the fire out for a month. (This is why the run keeps its own schedule rather than
+  the month's on Today: a month-based streak would lose banked pages on the 1st and stay out until you'd
+  caught up.)
+- Today is still in progress: falling short so far shows the embers and "N more pages today keep it going".
+- Days off work as before (unread: pause the run; read: count). Past reads never count.
+- The streak page adds **In hand** (pages ahead, and the last day they'd carry you to), fades the fortnight's
+  days that fell behind, and marks unread days carried by pages in hand with an ochre line.
+- No cap on pages in hand for now: a big weekend can carry a quiet week. A cap (say a week's target) is the
+  obvious lever if it feels too lenient.
 
 ### 8.8 Streaks: the campfire (chosen and built, 29 Nov 2026)
 A tasteful streak symbol, with the day count set in Times beside it and no badges or confetti. Options:
