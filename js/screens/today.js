@@ -55,7 +55,7 @@ function fireButton(s) {
   else {
     label = `Streak: ${n} ${n === 1 ? 'day' : 'days'} on schedule`;
     if (s.state === 'waiting') label += `; ${pp(s.needToday)} more today keep it going`;
-    else if (!s.pagesToday && s.targetToday > 0) label += ', carried today by pages in hand';
+    else if (!s.readToday && s.targetToday > 0) label += '; today is covered by pages in hand';
   }
   const caption = s.state === 'out' ? '<i>out</i>' : `<b>${n}</b> <i>${n === 1 ? 'day' : 'days'}</i>`;
   return `<button class="streak-btn" data-act="streak" aria-label="${esc(label)}">

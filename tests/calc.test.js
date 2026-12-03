@@ -185,7 +185,8 @@ test('streaks: pages in hand carry you; falling behind starts afresh', () => {
   assert.equal(s.safeUntil, '2026-12-03');
   s = c.streakInfo(l, '2026-12-03');
   assert.equal(s.state, 'lit', 'carried by pages in hand, with nothing read today');
-  assert.equal(s.current, 3);
+  assert.equal(s.readToday, false);
+  assert.equal(s.current, 1, 'carried days hold the run without adding to it');
   assert.equal(s.inHand, 10);
   s = c.streakInfo(l, '2026-12-04');
   assert.equal(s.state, 'waiting');
@@ -195,17 +196,41 @@ test('streaks: pages in hand carry you; falling behind starts afresh', () => {
   assert.equal(s.state, 'out');
   assert.equal(s.needToday, 30);
   l.log.y = { id: 'y', ...day('2026-12-05', 30) };
-  s = c.streakInfo(l, '2026-12-05');
+  l.log.w = { id: 'w', ...day('2026-12-06', 30) };
+  s = c.streakInfo(l, '2026-12-06');
   assert.equal(s.state, 'lit');
-  assert.equal(s.current, 1);
+  assert.equal(s.current, 2);
   assert.equal(s.since, '2026-12-05');
-  assert.equal(s.best.days, 3);
+  assert.equal(s.best.days, 2);
   // a day off with no run doesn't light anything; a page on it does
   const off = lib([book], [day('2026-12-01', 5)], { dailyTarget: 30, targetOverrides: { '2026-12-02': 0 } });
   assert.equal(c.streakInfo(off, '2026-12-02').state, 'out');
   assert.equal(c.streakInfo(off, '2026-12-02').needToday, 1);
   off.log.z = { id: 'z', ...day('2026-12-02', 1) };
   assert.equal(c.streakInfo(off, '2026-12-02').state, 'lit');
+});
+
+test('streaks: a big week carries a missed day, but not a missed fortnight', () => {
+  const book = { id: 'a', pages: 9000, status: 'reading', currentPage: 0 };
+  const log = [];
+  for (let i = 1; i <= 7; i++) log.push({ date: `2026-11-0${i}`, bookId: 'a', pages: 100 });
+  const l = lib([book], log, { dailyTarget: 30 });
+  let s = c.streakInfo(l, '2026-11-07');
+  assert.equal(s.current, 7);
+  assert.equal(s.inHand, 210, '490 ahead, capped at a week of the target');
+  assert.equal(s.safeUntil, '2026-11-14');
+  s = c.streakInfo(l, '2026-11-08');
+  assert.equal(s.state, 'lit', 'one missed day changes nothing');
+  assert.equal(s.current, 7);
+  s = c.streakInfo(l, '2026-11-14');
+  assert.equal(s.state, 'lit', 'a week in hand carries a week');
+  assert.equal(s.inHand, 0);
+  s = c.streakInfo(l, '2026-11-15');
+  assert.equal(s.state, 'waiting');
+  assert.equal(s.needToday, 30);
+  s = c.streakInfo(l, '2026-11-22');
+  assert.equal(s.state, 'out', 'fifteen missed days put it out');
+  assert.deepEqual(s.lastRun, { days: 7, to: '2026-11-07' });
 });
 
 test('streak tiers: kindling, fire, bonfire', () => {

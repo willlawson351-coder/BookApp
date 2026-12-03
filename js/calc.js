@@ -118,12 +118,16 @@ export function pagesBetween(byDate, from, to) {
   return s;
 }
 
+/** Pages in hand are capped at this many days of your daily target (STRATEGY §8.10). */
+export const IN_HAND_DAYS = 7;
+
 /**
- * The streak is a run of days on schedule (STRATEGY §8.8). Each day uses up that day's target and every
- * page read adds to what you have in hand, so pages read ahead carry you through a quiet day. The run
- * ends on the first day that finishes behind; the next run starts afresh, with nothing in hand and
- * nothing owed. A day off (a day whose target you've set to zero) left unread pauses a run: it doesn't
- * break it or add to it; a page read on a day off still counts. Walks every day from the first page logged to `to` and returns one record a day:
+ * The streak is a run of days on schedule (STRATEGY §8.9, §8.10). Each day uses up that day's target and
+ * every page read goes into hand, up to a week of your daily target, so reading ahead carries you through
+ * quiet days. A day you read on and end on schedule adds to the run; an unread day covered by pages in
+ * hand (or an unread day off) holds the run without adding to it. The run ends on the first day that
+ * finishes behind; the next starts afresh, with nothing in hand and nothing owed. A page read on a day
+ * off still counts. Walks every day from the first page logged to `to` and returns one record a day:
  *   { date, pages, target, inHand (pages ahead at the end of the day), run (days in the run so far),
  *     counts (the day added to the run), behind (the day finished behind) }
  * The last day, if it is `today`, is still in progress: being behind there means "not yet", not "out".
@@ -133,18 +137,21 @@ export function scheduleDays(byDate, to, settings = null) {
   for (const [d, p] of byDate) if (p > 0 && (!first || d < first)) first = d;
   const days = [];
   if (!first || first > to) return days;
+  const cap = settings && settings.dailyTarget > 0 ? IN_HAND_DAYS * settings.dailyTarget : Infinity;
   let run = 0, inHand = 0;
   for (const d of range(first, to)) {
     const pages = Math.max(0, byDate.get(d) || 0);
     const target = settings ? dayTarget(settings, d) : 0;
-    const off = target === 0 && pages === 0;
     let counts = false, behind = false;
-    if (run === 0 && off) {
-      // nothing to start a run with
+    if (run === 0 && pages === 0 && target === 0) {
+      // an unread day off: nothing to start a run with
     } else {
       inHand += pages - target;
       if (inHand < 0) { behind = true; run = 0; inHand = 0; }
-      else if (!off) { counts = true; run++; }
+      else {
+        inHand = Math.min(inHand, cap);
+        if (pages > 0) { counts = true; run++; }
+      }
     }
     days.push({ date: d, pages, target, inHand, run, counts, behind });
   }
@@ -188,7 +195,8 @@ export const STREAK_MILESTONES = [7, 14, 30, 50, 100, 200, 365, 500, 1000];
 
 /**
  * Everything the campfire needs. state:
- *  'lit'     on schedule today: today's target is read, or covered by pages in hand (or it's a day off)
+ *  'lit'     on schedule today: today's target is read, or covered by pages in hand (or it's a day off);
+ *            today adds to the run once you've read a page (`readToday`)
  *  'waiting' the run is alive through yesterday, but today still needs `needToday` pages
  *  'out'     there's no run: `needToday` pages today light it again
  *  'none'    nothing has ever been read
@@ -250,7 +258,7 @@ export function streakInfo(lib, today) {
   const readingDaysThisYear = dates.filter((d) => d >= yearFrom && d <= today).length;
   return {
     state, current, since, best, lastRun, readingDaysThisYear,
-    pagesToday, targetToday, needToday, inHand, safeUntil,
+    readToday: pagesToday > 0, pagesToday, targetToday, needToday, inHand, safeUntil,
     tier: current >= 30 ? 2 : current >= 7 ? 1 : 0,
     nextMilestone: next, toNext: next ? next - current : null,
     lastRead: dates.length ? dates[dates.length - 1] : null,

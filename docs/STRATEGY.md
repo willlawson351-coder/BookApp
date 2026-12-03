@@ -138,7 +138,7 @@ Goal states: *Upcoming* (before S), *On track* (within ±½ day), *Ahead*, *Behi
 ### 5.3 Pages-per-day analytics
 - Average per day over a period = pages logged ÷ days in the period (up to today)
 - Average per *reading* day = pages ÷ days with > 0 pages
-- Streak = consecutive days that end on schedule (§8.9), ending today (or yesterday, while today is still short)
+- Streak = days you read on and that end on schedule (§8.9, §8.10), ending today (or yesterday, while today is still short); missed days covered by pages in hand hold the run
 
 ### 5.4 Reading-list forecast
 Walk the list in order: currently-reading books' remaining pages first, then each Up next
@@ -249,6 +249,20 @@ A sage-green band sits at the top of each screen, on a pale sage background, wit
 
 Exact colours are to be confirmed against contrast checks during the build.
 
+### 8.10 A cushion, not a bank (3 Dec 2026)
+Feedback on §8.9: "if you read 100 pages a day for a week and then miss 1 day that shouldn't impact your
+streak, but if you then miss 15 days that's a different story". With no cap, that week put 490 pages in hand
+and kept the fire lit, and counting, through sixteen days without a page. Changes:
+- **Pages in hand are capped at a week of the daily target** (210 at 30 a day; `IN_HAND_DAYS` in `calc.js`).
+  So the most any run of reading can carry you is a week of missed days.
+- **A day adds to the run only if you read on it** and it ends on schedule. A missed day covered by pages in
+  hand **holds** the run (like an unread day off) but doesn't add to it, so the number is days you actually
+  kept up, and it doesn't count up while you're not reading.
+- That example now: seven days at 100 → a 7-day run with 210 in hand; miss a day → still 7, lit; miss a week →
+  still 7, the cushion used up; the 8th missed day ends it.
+- On Today and the streak page, a day covered by pages in hand reads "Today is covered by pages in hand. Read a
+  page to add it to the run."
+
 ### 8.9 The streak follows the schedule (3 Dec 2026)
 The streak used to count days with at least one page. It now counts **days that end on schedule**, so it
 says the same kind of thing as the rest of the app (pages a day, ahead or behind):
@@ -262,8 +276,7 @@ says the same kind of thing as the rest of the app (pages a day, ahead or behind
 - Days off work as before (unread: pause the run; read: count). Past reads never count.
 - The streak page adds **In hand** (pages ahead, and the last day they'd carry you to), fades the fortnight's
   days that fell behind, and marks unread days carried by pages in hand with an ochre line.
-- No cap on pages in hand for now: a big weekend can carry a quiet week. A cap (say a week's target) is the
-  obvious lever if it feels too lenient.
+- *Superseded in part by §8.10: pages in hand are capped, and carried days no longer add to the run.*
 
 ### 8.8 Streaks: the campfire (chosen and built, 29 Nov 2026)
 A tasteful streak symbol, with the day count set in Times beside it and no badges or confetti. Options:
