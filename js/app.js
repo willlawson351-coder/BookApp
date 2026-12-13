@@ -8,14 +8,16 @@ import * as pileScreen from './screens/pile.js';
 import * as goalsScreen from './screens/goals.js';
 import * as statsScreen from './screens/stats.js';
 import * as meScreen from './screens/me.js';
+import * as wordbookScreen from './screens/wordbook.js';
 import * as sheets from './sheets.js';
+import * as wordsheets from './wordsheets.js';
 import { initSync } from './sync.js';
 
 const SCREENS = {
   today: todayScreen, library: libraryScreen, pile: pileScreen,
-  goals: goalsScreen, stats: statsScreen, me: meScreen,
+  goals: goalsScreen, stats: statsScreen, me: meScreen, words: wordbookScreen,
 };
-const TAB_OF = { today: 'today', library: 'library', pile: 'library', goals: 'goals', stats: 'stats', me: 'me' };
+const TAB_OF = { today: 'today', library: 'library', pile: 'library', words: 'library', goals: 'goals', stats: 'stats', me: 'me' };
 
 const store = createStore();
 const main = document.getElementById('main');
@@ -31,6 +33,8 @@ const ui = {
   shelfPicked: null,     // stats/shelf: tapped spine
   calMonth: null,        // me: month shown in the calendar
   lift: null,            // pile: book to lift on arrival
+  wordSort: 'az',        // words: az | book | category | newest
+  wordQuery: '',         // words: the search box
 };
 
 export const ctx = {
@@ -91,6 +95,8 @@ const actions = {
   'open-book'(id) { sheets.bookSheet(ctx, id); },
   'log'(id) { sheets.logSheet(ctx, id || null); },
   'add-book'() { sheets.addSheet(ctx); },
+  'lookup'(id) { wordsheets.lookupSheet(ctx, { bookId: id || undefined }); },
+  'open-word'(id) { wordsheets.wordSheet(ctx, id); },
   'rate'(id) { sheets.rateSheet(ctx, id); },
   'finish'(id) {
     const b = store.get().books[id];

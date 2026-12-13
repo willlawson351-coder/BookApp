@@ -43,12 +43,20 @@ function check(cond, msg) {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, acceptDownloads: true });
   await context.route('https://openlibrary.org/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(OPEN_LIBRARY) }));
   await context.route('https://covers.openlibrary.org/**', (route) => route.fulfill({ status: 404, body: '' }));
+  // the dictionary: a definition for most words, no entry for "qwzxv", unreachable for "offline…"
+  await context.route('https://api.dictionaryapi.dev/**', (route) => {
+    const word = decodeURIComponent(route.request().url().split('/').pop());
+    if (word.startsWith('offline')) return route.abort('internetdisconnected');
+    if (word === 'qwzxv') return route.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ title: 'No Definitions Found' }) });
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([{ word, phonetic: '/sjuːˈsʌɹəs/', meanings: [{ partOfSpeech: 'noun', definitions: [{ definition: `A test meaning of ${word}.` }, { definition: 'A second sense.' }] }] }]) });
+  });
   const page = await context.newPage();
   const errors = [];
   // a missing cover image is expected (mocked as 404); anything else is a real error
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
   page.on('pageerror', (e) => errors.push(e.message));
-  page.on('response', (r) => { if (r.status() >= 400 && !r.url().includes('covers.openlibrary.org')) errors.push(`${r.status()} ${r.url()}`); });
+  // a missing cover and a word the dictionary doesn't have are expected 404s
+  page.on('response', (r) => { if (r.status() >= 400 && !r.url().includes('covers.openlibrary.org') && !r.url().includes('api.dictionaryapi.dev')) errors.push(`${r.status()} ${r.url()}`); });
   const shot = async (name) => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, name + '.png'), fullPage: false }); };
   const sheet = page.locator('.sheet.open');
   const closeToast = () => page.waitForTimeout(150);
@@ -202,6 +210,96 @@ function check(cond, msg) {
   await page.waitForTimeout(150);
   check(await page.locator('.spine', { hasText: 'The Wager' }).count() === 1, 'Undo puts it back');
 
+  console.log('Dictionary: look up and keep a word');
+  await page.goto(base + '#/library');
+  await page.locator('.spine', { hasText: 'Babel' }).click();
+  await page.getByRole('button', { name: 'Start reading' }).click();
+  await closeToast();
+  await page.goto(base + '#/today');
+  await page.getByRole('button', { name: 'Look up a word' }).click();
+  await sheet.getByLabel('Word', { exact: true }).fill('Susurrus');
+  await sheet.getByLabel('Word', { exact: true }).press('Enter');
+  check(await sheet.getByText('A test meaning of susurrus.').waitFor({ timeout: 3000 }).then(() => true, () => false), 'the definition shows in the sheet');
+  check(await sheet.locator('.chip[aria-pressed="true"]', { hasText: 'Babel' }).count() === 1, 'the book on the desk is picked for you');
+  check(await sheet.locator('.chip.suggest', { hasText: 'sound' }).count() === 1, 'starter categories are offered');
+  await sheet.locator('.chip', { hasText: 'sound' }).click();
+  await shot('e2e-lookup');
+  await sheet.getByRole('button', { name: 'Keep this word' }).click();
+  check((await page.locator('.toast').innerText()).includes('Kept “susurrus” with Babel'), 'keeping says which book it is with');
+  await closeToast();
+
+  console.log('Dictionary: no entry, and offline');
+  await page.getByRole('button', { name: 'Look up a word' }).click();
+  await sheet.getByLabel('Word', { exact: true }).fill('qwzxv');
+  await sheet.getByRole('button', { name: 'Look up' }).click();
+  check(await sheet.getByText('No entry for “qwzxv”').waitFor({ timeout: 3000 }).then(() => true, () => false), 'a word the dictionary lacks says so');
+  await sheet.getByLabel('Word', { exact: true }).fill('offlineword');
+  await sheet.getByRole('button', { name: 'Look up' }).click();
+  check(await sheet.getByText("Couldn't reach the dictionary").waitFor({ timeout: 3000 }).then(() => true, () => false), 'an unreachable dictionary says so');
+  await sheet.getByRole('button', { name: 'no book' }).click();
+  await sheet.getByRole('button', { name: 'Keep this word' }).click();
+  await closeToast();
+
+  console.log('Dictionary: the word book');
+  await page.goto(base + '#/library');
+  await page.getByRole('link', { name: 'words ›' }).click();
+  check(await page.getByRole('heading', { name: 'Two words' }).waitFor({ timeout: 3000 }).then(() => true, () => false), '"words ›" opens the word book');
+  const sus = page.locator('.wentry', { hasText: 'susurrus' });
+  check((await sus.innerText()).includes('Babel') && (await sus.innerText()).includes('sound'), 'an entry shows its book and category');
+  check((await page.locator('.wentry', { hasText: 'offlineword' }).innerText()).includes('No meaning saved yet'), 'a word kept offline waits for its meaning');
+  await page.getByRole('button', { name: 'by category' }).click();
+  check(await page.locator('.contents .leader', { hasText: 'sound' }).count() === 1 && await page.locator('.contents .leader', { hasText: 'not filed yet' }).count() === 1, 'by category opens on a contents page');
+  await page.getByRole('button', { name: 'rename' }).click();
+  await sheet.getByLabel('new name').fill('noises');
+  await sheet.getByRole('button', { name: 'Rename' }).click();
+  await closeToast();
+  check(await page.getByRole('heading', { name: 'noises' }).isVisible(), 'renaming a category renames its heading');
+  await page.getByRole('button', { name: 'by book' }).click();
+  check(await page.getByRole('heading', { name: 'Babel' }).isVisible() && await page.getByRole('heading', { name: 'no book' }).isVisible(), 'by book groups under each book');
+  await page.getByLabel('Search your words, or look up a new one').fill('sus');
+  check(await page.locator('.wentry').count() === 1, 'search narrows the list as you type');
+  await page.getByLabel('Search your words, or look up a new one').fill('xyz');
+  check(await page.getByText('No word you\'ve kept matches “xyz”.').isVisible(), 'search with no match says so');
+  await page.getByLabel('Search your words, or look up a new one').fill('');
+  await shot('e2e-words');
+
+  console.log('Dictionary: one word');
+  await page.locator('.wentry', { hasText: 'offlineword' }).click();
+  await sheet.getByRole('button', { name: 'Look it up now' }).click();
+  check(await sheet.getByText('Still no meaning').waitFor({ timeout: 3000 }).then(() => true, () => false), 'still unreachable: the word waits for its meaning');
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(250);
+  await page.locator('.wentry', { hasText: 'susurrus' }).click();
+  check(await sheet.getByRole('heading', { name: 'susurrus' }).waitFor({ timeout: 3000 }).then(() => true, () => false), 'tapping a word opens its page');
+  await sheet.getByRole('button', { name: 'Met it in another book' }).click();
+  await sheet.getByLabel('Book').selectOption({ label: 'Piranesi' });
+  await sheet.getByRole('button', { name: 'Add', exact: true }).click();
+  check(await sheet.locator('.met').count() === 2, 'a word can be met in two books');
+  await sheet.getByRole('button', { name: 'new', exact: true }).click();
+  await sheet.getByLabel('New category').fill('The Sea');
+  await sheet.getByLabel('New category').press('Enter');
+  check(await sheet.locator('.chip[aria-pressed="true"]', { hasText: 'The Sea' }).count() === 1, 'a new category is made and chosen');
+  await shot('e2e-word');
+  await sheet.getByRole('button', { name: 'Remove from your words' }).click();
+  await page.waitForTimeout(250);
+  check(await page.locator('.wentry', { hasText: 'susurrus' }).count() === 0, 'removing a word takes it out');
+  await page.locator('.toast-action').click();
+  await page.waitForTimeout(150);
+  // listed by book, a word met in two books shows under each
+  check(await page.locator('.wentry', { hasText: 'susurrus' }).count() === 2, 'Undo puts the word back');
+  await page.reload();
+  check(await page.locator('.wentry', { hasText: 'The Sea' }).count() === 1, 'words survive a reload');
+
+  console.log('Dictionary: in a book\'s details');
+  await page.goto(base + '#/library');
+  await page.locator('.spine', { hasText: 'Babel' }).click();
+  await page.getByRole('button', { name: 'Details' }).click();
+  check(await sheet.locator('.word-row', { hasText: 'susurrus' }).waitFor({ timeout: 3000 }).then(() => true, () => false), 'a book lists the words kept from it');
+  await sheet.locator('.word-row', { hasText: 'susurrus' }).click();
+  check(await sheet.getByRole('heading', { name: 'susurrus' }).waitFor({ timeout: 3000 }).then(() => true, () => false), 'and opens a word from there');
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(250);
+
   console.log('Sample books');
   await page.goto(base + '#/me');
   await page.getByRole('button', { name: 'Remove everything' }).click();
@@ -210,12 +308,18 @@ function check(cond, msg) {
   await page.getByRole('button', { name: 'Try it with sample books' }).click();
   await closeToast();
   check(await page.locator('.vol').count() >= 28, 'Today shows a volume for each day of the month');
-  for (const r of ['today', 'library', 'pile', 'goals', 'stats', 'stats/pace', 'stats/rhythm', 'stats/genres', 'stats/shelf', 'stats/year', 'me']) {
+  for (const r of ['today', 'library', 'pile', 'words', 'goals', 'stats', 'stats/pace', 'stats/rhythm', 'stats/genres', 'stats/shelf', 'stats/year', 'me']) {
     await page.goto(base + '#/' + r);
     await page.waitForTimeout(80);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
     check(!overflow, `${r}: nothing spills sideways`);
     await shot('sample-' + r.replace('/', '-'));
+  }
+  await page.goto(base + '#/words');
+  for (const sort of ['by book', 'by category', 'newest', 'a to z']) {
+    await page.getByRole('button', { name: sort }).click();
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+    check(!overflow && await page.locator('.wentry').count() >= 12, `sample words ${sort}: every word listed, nothing spills sideways`);
   }
 
   check(errors.length === 0, 'no console errors' + (errors.length ? ': ' + errors.join(' | ') : ''));

@@ -42,7 +42,7 @@ export function render(ctx) {
   ${paceBlock(ctx)}
   ${deskBlock(ctx)}
   ${goalLine(ctx)}
-  <div class="pad mt-l"><button class="link" data-act="log">Log today's pages</button></div>`;
+  <div class="pad mt-l links"><button class="link" data-act="log">Log today's pages</button><span class="dot" aria-hidden="true">·</span><button class="link" data-act="lookup">Look up a word</button></div>`;
 }
 
 /** The streak stove by the headline, with the run's number beside it. Tap it for the streak page. */

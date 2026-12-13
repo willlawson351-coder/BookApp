@@ -1,6 +1,6 @@
 // Sample library for trying the app: about two years of believable reading, simulated day by day
 // so every number (pages per day, streaks, finish dates, goals) agrees with every other.
-import { addDays, yearOf, weekday, range } from './dates.js';
+import { addDays, yearOf, weekday, range, toUTC } from './dates.js';
 import { emptyLibrary, normalise } from './store.js';
 import { assignGenreColors } from './calc.js';
 
@@ -64,6 +64,42 @@ const POOL = [
   ['Babel', 'R.F. Kuang', 545, ['Fantasy']],
   ['The Wind-Up Bird Chronicle', 'Haruki Murakami', 607, ['Literary fiction']],
 ];
+
+// A few kept words (STRATEGY §8.13): the definitions are short ones written for the sample.
+const SAMPLE_WORDS = [
+  ['susurrus', '/sjuːˈsʌɹəs/', 'noun', 'A soft whispering or rustling sound.', 'sound'],
+  ['palimpsest', '/ˈpælɪmpsɛst/', 'noun', 'A page written over an earlier, scraped-off text; anything that still shows traces of what it was before.', 'writing'],
+  ['crepuscular', '/kɹɪˈpʌskjʊlə/', 'adjective', 'Of or like twilight; active at dusk.', 'light & colour'],
+  ['lambent', '/ˈlæmbənt/', 'adjective', 'Glowing or flickering softly, as a flame does.', 'light & colour'],
+  ['liminal', '/ˈlɪmɪnəl/', 'adjective', 'At, or on both sides of, a threshold; in between.', 'ideas'],
+  ['petrichor', '/ˈpɛtɹɪkɔː/', 'noun', 'The earthy smell that comes when rain falls on dry ground.', 'weather & land'],
+  ['sonorous', '/ˈsɒnəɹəs/', 'adjective', 'Deep, full and ringing in sound.', 'sound'],
+  ['ephemeral', '/ɪˈfɛməɹəl/', 'adjective', 'Lasting only a very short time.', 'time & change'],
+  ['verdant', '/ˈvɜːdənt/', 'adjective', 'Green with growing plants.', 'weather & land'],
+  ['obdurate', '/ˈɒbdjʊɹət/', 'adjective', 'Stubbornly refusing to change your mind.', 'people'],
+  ['lacuna', '/ləˈkjuːnə/', 'noun', 'A gap or missing part, as in a manuscript or an argument.', 'writing'],
+  ['quotidian', '/kwəʊˈtɪdɪən/', 'adjective', 'Ordinary; happening every day.', ''],
+];
+
+function addSampleWords(lib, today, now) {
+  const desk = Object.values(lib.books).filter((b) => b.status === 'reading');
+  const done = Object.values(lib.books).filter((b) => b.status === 'finished').sort((a, b) => (b.finishedAt || '').localeCompare(a.finishedAt || ''));
+  SAMPLE_WORDS.forEach(([word, phonetic, pos, def, category], i) => {
+    // the first three come from the books on the desk, the rest from recent finished books
+    const b = i < 3 && desk.length ? desk[i % desk.length] : done[(i * 2) % Math.max(1, done.length)];
+    const id = 'sampleword' + i.toString(36);
+    let sighting = null;
+    if (b && b.status === 'reading') sighting = { bookId: b.id, page: Math.max(1, b.currentPage - i * 23), date: addDays(today, -i * 3) };
+    else if (b) sighting = { bookId: b.id, page: Math.round(b.pages * (0.3 + (i % 5) / 10)), date: b.finishedAt ? addDays(b.finishedAt, -2) : today };
+    lib.words[id] = {
+      id, word, phonetic, meanings: [{ pos, defs: [def] }], category,
+      // kept on the day it was met (midday), so "newest" and "since" read true
+      sightings: sighting ? [sighting] : [], addedAt: sighting && sighting.date ? toUTC(sighting.date) + 12 * 3600000 + i : now - 500000 + i * 1000, updatedAt: now,
+    };
+  });
+  // one word met in two books
+  if (done[1] && lib.words.sampleword1) lib.words.sampleword1.sightings.push({ bookId: done[1].id, page: 88, date: done[1].finishedAt ? addDays(done[1].finishedAt, -5) : today });
+}
 
 function rng(seed) {
   let s = seed >>> 0;
@@ -141,6 +177,7 @@ export function sampleLibrary(today, now = Date.now()) {
     id: gid, name: 'Before the holidays', start: addDays(today, -14), end: addDays(today, 21),
     bookIds: [...desk, ...lib.listOrder.slice(0, 1)], updatedAt: now,
   };
+  addSampleWords(lib, today, now);
   lib.settings = {
     ...lib.settings, dailyTarget: 30, updatedAt: now,
     targetOverrides: { [`${yearOf(today)}-12-25`]: 0, [`${yearOf(today)}-12-26`]: 0 },

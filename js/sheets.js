@@ -10,6 +10,7 @@ import { sampleLibrary } from './sample.js';
 import { normalise } from './store.js';
 import { stars, cover, stove, heat } from './parts.js';
 import { words, Words, num } from './words.js';
+import { bookWordsBlock, mountBookWords } from './wordsheets.js';
 
 const starButtons = (value, act = 'star') => `<div class="stars" role="group" aria-label="Rating">${[1, 2, 3, 4, 5].map((n) =>
   `<button type="button" class="star" data-${act}="${n}" aria-pressed="${n <= value}" aria-label="${n} ${n === 1 ? 'star' : 'stars'}">${n <= value ? '★' : '☆'}</button>`).join('')}</div>`;
@@ -200,6 +201,7 @@ export function bookSheet(ctx, bookId) {
           <p class="hint">${b.startedAt ? `Started ${esc(fmtShortYear(b.startedAt, y))}. ` : ''}${d ? `Read in ${words(d)} ${d === 1 ? 'day' : 'days'}.` : ''}</p>` : ''}
         ${b.status === 'reading' && b.startedAt ? `<p class="hint mt-s">Started ${esc(fmtShortYear(b.startedAt, y))}.</p>` : ''}
         ${b.notes ? `<p class="prose mt" style="font-size:17px;white-space:pre-line">${esc(b.notes)}</p>` : ''}
+        ${bookWordsBlock(lib, b)}
         <div class="actions">${acts}</div>
         <div class="links mt">
           <button class="link small" data-edit>Edit details</button><span class="dot" aria-hidden="true">·</span>
@@ -210,6 +212,7 @@ export function bookSheet(ctx, bookId) {
       const b = ctx.lib.books[bookId];
       on(el, '[data-close]', 'click', () => closeSheet());
       if (!b) return;
+      if (!st.editing) mountBookWords(el, ctx, b.id);
       on(el, '[data-star]', 'click', (e) => { ctx.store.setRating(b.id, Number(e.currentTarget.dataset.star)); toast('Rating saved'); });
       on(el, '[data-start]', 'click', () => { ctx.store.startReading(b.id, ctx.today); closeSheet(); toast(`Started ${b.title}`); });
       on(el, '[data-top]', 'click', () => { ctx.store.moveInList(b.id, 0); closeSheet(); toast(`${b.title} is next`); });

@@ -4,7 +4,7 @@
 > when a decision changes. Section numbers are referenced from commits and code comments
 > (e.g. "see STRATEGY §5.2").
 
-**Status:** v1.1 — 29 Nov 2026 · **the app is built** (see README) · design in §8.4–8.7 · milestones in §9
+**Status:** v1.2 — 13 Dec 2026 · **the app is built** (see README) · design in §8.4–8.13 · milestones in §9
 
 ---
 
@@ -44,6 +44,7 @@ forecasts are all computed in pages.
 | F9 | **Backup** | Export/import the whole library as a JSON file. Doesn't depend on the account working. |
 | F10 | **Look up a book** | Search by title or ISBN (Open Library, free, no key) to fill author, page count and cover. Open Library's subjects are mapped to **suggested tags**, which you accept or ignore; you can always add your own tags. |
 | F11 | **Add past reads** | Add a book you've already finished with start/finish dates; its pages are spread across those days so pages-per-day stats aren't distorted (§5.5). |
+| F12 | **Dictionary** | Look up a word, keep it with the book you met it in and a category of your own, and browse your word book a to z, by book, by category or newest (§8.13). |
 
 ### 2.2 Later (version 2+ candidates)
 - Yearly targets ("40 books in 2027", "15,000 pages in 2027") with the same ahead/behind treatment
@@ -83,6 +84,8 @@ Library
   upNextOrder  [bookId, …]           // the ordered reading list
   log[]        { id, date (YYYY-MM-DD), bookId, pages, updatedAt }
   goals[]      { id, name, start, end, bookIds[], updatedAt }
+  words[]      { id, word, phonetic, meanings [{ pos, defs[] }], category,
+                 sightings [{ bookId, page, date }], addedAt, updatedAt }   // §8.13
   settings     { dailyTarget, targetOverrides { [date]: pages },
                  weekStartsOn, updatedAt }
   deleted      { [id]: deletedAt }   // tombstones, so deletions sync
@@ -248,6 +251,31 @@ A sage-green band sits at the top of each screen, on a pale sage background, wit
 | Dark mode | Follows the phone's setting; charcoal (not navy) surfaces, the same greens stepped lighter |
 
 Exact colours are to be confirmed against contrast checks during the build.
+
+### 8.13 The dictionary (13 Dec 2026)
+Chosen from the canvas page *A built-in dictionary, without a sixth tab* (option A: the tab bar stays at five).
+- **Look up** from Today (beside "Log today's pages"), from the word book, or from any book's details. The
+  definition opens in a sheet: headword, pronunciation, up to two senses per part of speech.
+- **Keep it with a book:** the book on your desk is picked for you; any other book, or *no book*, can be chosen.
+  A reading book records the page you're on and today's date. Keeping a word you already have adds the new
+  book to it rather than a second entry, so one word can be **met in several books**.
+- **A category of your own** (*file it under*): sound, light & colour, the sea, whatever suits. Six starters
+  are offered (dashed) until you have four of your own; "+ new" makes one. Names match regardless of case.
+  Renaming a category onto another joins them; a category can also be unfiled.
+- **Your word book** opens from Library as *words ›*, next to *list ›*. Four orders: *a to z* (letter headings
+  and a thumb index down the edge), *by book* (most recently met first), *by category* (a contents page with
+  dotted leaders, then each category under its heading with *rename*), *newest*. The search box filters as you
+  type; Enter looks the word up if it isn't kept yet.
+- **One word's page:** meanings, *met in* (book, page, date; remove or add a book), *filed under* (change it),
+  and *Remove from your words* with Undo.
+- **Definitions** come from the Free Dictionary API (dictionaryapi.dev: free, no key, open to browsers),
+  which draws on Wiktionary; the sheet credits it. The definition is stored with the word, so the word book
+  works offline. If the dictionary can't be reached, or has no entry, the word can still be kept and its
+  meaning fetched later from its page.
+- **Sync:** words merge by id like books. The same word kept on two devices before they sync is folded into
+  one on every device (the earlier record stays, sightings are joined, the newer category wins). Deleting a
+  book keeps its words and removes only that sighting.
+- The sample library comes with twelve words, tied to its books.
 
 ### 8.12 The stove (3 Dec 2026)
 Chosen from the canvas page *Streaks: graded heat and spare logs*. The campfire becomes a **cast-iron wood stove**,
