@@ -77,7 +77,8 @@ function empty() {
     <span class="dot" aria-hidden="true">·</span>
     <button class="link quiet" data-act="load-sample">Try it with sample books</button>
   </div>
-  <p class="pad prose mt" style="font-size:17px">Each day of the month becomes a volume on a shelf here: the taller it stands, the more you read.</p>`;
+  <p class="pad prose mt" style="font-size:17px">Each day of the month becomes a volume on a shelf here: the taller it stands, the more you read.</p>
+  <div class="pad mt links"><button class="link" data-act="lookup">Look up a word</button><span class="dot" aria-hidden="true">·</span><a class="link" href="#/words" style="text-decoration:none">Your words ›</a></div>`;
 }
 
 function monthShelf(ctx, byDate) {

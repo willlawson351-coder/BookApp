@@ -31,7 +31,8 @@ export function render(ctx) {
       <button class="link" data-act="add-book">Add a book</button>
       <span class="dot" aria-hidden="true">·</span>
       <button class="link quiet" data-act="load-sample">Try it with sample books</button>
-    </div>`;
+    </div>
+    <div class="pad mt links"><a class="link" href="#/words" style="text-decoration:none">Your words ›</a></div>`;
   }
 
   const pagesThisYear = thisYear.reduce((s, b) => s + b.pages, 0);

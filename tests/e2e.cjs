@@ -64,6 +64,12 @@ function check(cond, msg) {
   console.log('Empty library');
   await page.goto(base + '#/today');
   check(await page.getByRole('heading', { name: 'An empty desk' }).isVisible(), 'Today shows the empty desk');
+  check(await page.getByRole('button', { name: 'Look up a word' }).isVisible(), 'the dictionary is there before any books');
+  await page.getByRole('link', { name: 'Your words ›' }).click();
+  check(await page.getByRole('heading', { name: 'No words yet' }).waitFor({ timeout: 3000 }).then(() => true, () => false), 'an empty word book explains itself');
+  await page.goto(base + '#/library');
+  check(await page.getByRole('link', { name: 'Your words ›' }).isVisible(), 'empty Library links to your words');
+  await page.goto(base + '#/today');
 
   console.log('Add a book with the look-up');
   await page.getByRole('button', { name: 'Add a book' }).first().click();
