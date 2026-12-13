@@ -75,7 +75,7 @@ export function render(ctx) {
   html += `<section class="shelf" aria-label="Reading and your list">
     <div class="shelf-label">
       <span class="sc">reading</span>
-      <span><a class="sc" href="#/pile" style="color:var(--green);text-decoration:none;border-bottom:1px solid var(--green)">list ›</a> <span class="hint">next on the left</span></span>
+      <span><a class="sc shelf-link" href="#/pile">list ›</a> <a class="sc shelf-link" href="#/words">words ›</a></span>
     </div>
     ${rows.map(row).join('<div class="shelf-gap"></div>')}
     <div style="padding:8px 8px 0 8px" class="hint">

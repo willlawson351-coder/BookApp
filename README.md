@@ -2,7 +2,7 @@
 
 A phone-first reading tracker in the "shelf world" style: pages a day, how far ahead or behind you
 are, your reading list as a pile you can drag into order, goals ("these four books in January"),
-and stats by genre, month and year.
+stats by genre, month and year, and a dictionary of the words you meet while reading.
 
 The plan and every design decision is in **[`docs/STRATEGY.md`](docs/STRATEGY.md)**.
 
@@ -15,8 +15,9 @@ The plan and every design decision is in **[`docs/STRATEGY.md`](docs/STRATEGY.md
 | Tab | What it shows |
 |---|---|
 | **Today** | A wood stove for your streak of days on schedule, burning hotter day by day, with the count beside it (reading ahead earns up to three spare logs, each covering a missed day; tap it for your best run, pages in hand and the last fortnight), pages so far against today's target, the month as a shelf (a volume a day, taller = more pages), ahead/behind for the week, month or year, the books on your desk, and active goals. |
-| **Library** | Your shelves, read left to right: finished (wrapping onto as many shelves as needed), reading, then your list. Breadth = pages; finished books stand taller the better you rated them; colour = genre. Tap a spine for its details. **list ›** opens the pile. |
+| **Library** | Your shelves, read left to right: finished (wrapping onto as many shelves as needed), reading, then your list. Breadth = pages; finished books stand taller the better you rated them; colour = genre. Tap a spine for its details. **list ›** opens the pile; **words ›** opens your word book. |
 | **The pile** | Your list as books lying flat: top is next, thicker = more pages. Hold and drag to reorder (arrow keys work too). Each book shows when you'd finish it at your daily target. |
+| **Your words** | A dictionary of your own: look a word up (from Today, the word book or any book's details), then keep it with the book you met it in and a category of your own. Read it a to z (with a thumb index), by book, by category (a contents page of your categories) or newest; search as you type. Tap a word for its meaning, every book you met it in, and its category. Definitions come from Wiktionary via the free [Free Dictionary API](https://dictionaryapi.dev); kept words are saved with your library, so they work offline and sync. |
 | **Goals** | A goal's books on their own shelf with a bookend and due date, a line showing where you are against where you should be, the pace you need, and a projected finish. |
 | **Stats** | *Year in numbers* as a contents page, with five chapters: Pace, Rhythm, Genres, The shelf and Reading year. |
 | **Me** | Account, daily target with day-by-day changes (tap a day on the calendar), week start, backup export/import. |
@@ -84,12 +85,14 @@ The same checks run on every push via GitHub Actions (`.github/workflows/checks.
 ```
 index.html, css/app.css      the page and the shelf-world design
 js/app.js                    router, rendering, shared actions
-js/screens/*.js              Today, Library, the pile, Goals, Stats, Me
+js/screens/*.js              Today, Library, the pile, your words, Goals, Stats, Me
 js/sheets.js                 log pages, rate, book details, add (with look-up), goals, day targets, import
 js/store.js                  the library document, every change to it, merging two copies
 js/calc.js                   pace, goals, forecasts, analytics (pure functions, unit-tested)
 js/sync.js, js/config.js     optional Supabase sync
 js/lookup.js                 Open Library search and tag suggestions
+js/dictionary.js             word look-up (Free Dictionary API) and the word book's sorting and categories
+js/wordsheets.js             look up and keep a word, one word's page, rename a category
 js/sample.js                 the sample library
 sw.js, manifest.webmanifest  offline support and home-screen install
 supabase/schema.sql          the one table sync needs

@@ -2,6 +2,7 @@
 // One JSON document, saved on the device; each record carries updatedAt so two devices can merge.
 import { today as todayFn, isValidDate, diffDays } from './dates.js';
 import { spreadPages, assignGenreColors, pagesDone } from './calc.js';
+import { cleanWord, cleanCategory, MAX_POS, MAX_DEFS } from './dictionary.js';
 
 export const SCHEMA = 1;
 const KEY = 'bookapp:library:v1';
@@ -14,6 +15,7 @@ export function emptyLibrary() {
     listOrderUpdatedAt: 0,
     log: {},
     goals: {},
+    words: {},
     settings: { dailyTarget: 30, targetOverrides: {}, weekStartsOn: 1, tagColors: {}, updatedAt: 0 },
     deleted: {},
     updatedAt: 0,
@@ -35,7 +37,7 @@ export function normalise(raw) {
     ...raw,
     settings: { ...base.settings, ...(raw.settings || {}) },
   };
-  for (const k of ['books', 'log', 'goals', 'deleted']) if (!lib[k] || typeof lib[k] !== 'object' || Array.isArray(lib[k])) lib[k] = {};
+  for (const k of ['books', 'log', 'goals', 'words', 'deleted']) if (!lib[k] || typeof lib[k] !== 'object' || Array.isArray(lib[k])) lib[k] = {};
   if (!Array.isArray(lib.listOrder)) lib.listOrder = [];
   if (!lib.settings.targetOverrides || typeof lib.settings.targetOverrides !== 'object') lib.settings.targetOverrides = {};
   if (!lib.settings.tagColors || typeof lib.settings.tagColors !== 'object') lib.settings.tagColors = {};
@@ -66,6 +68,7 @@ export function normalise(raw) {
     g.bookIds = Array.isArray(g.bookIds) ? g.bookIds.filter((b) => lib.books[b]) : [];
     g.updatedAt = Number(g.updatedAt) || 0;
   }
+  normaliseWords(lib);
   markEstimates(lib);
   // the list holds exactly the list-status books, in order, once each
   const seen = new Set();
@@ -75,6 +78,48 @@ export function normalise(raw) {
   }
   lib.schema = SCHEMA;
   return lib;
+}
+
+/**
+ * Kept words (STRATEGY §8.13): tidy each one, drop sightings of books that are gone, and fold two
+ * records of the same word (kept on two devices before they synced) into one. The fold is the same
+ * on every device: the earliest kept record stays, the other gets a tombstone as new as itself.
+ */
+function normaliseWords(lib) {
+  const byText = new Map();
+  for (const [id, w] of Object.entries(lib.words)) {
+    const text = w && cleanWord(w.word);
+    if (!text) { delete lib.words[id]; continue; }
+    w.id = id;
+    w.word = text;
+    w.phonetic = typeof w.phonetic === 'string' ? w.phonetic.slice(0, 80) : '';
+    w.meanings = (Array.isArray(w.meanings) ? w.meanings : [])
+      .filter((m) => m && typeof m.pos === 'string' && Array.isArray(m.defs))
+      .map((m) => ({ pos: m.pos.slice(0, 30), defs: m.defs.filter((d) => typeof d === 'string' && d.trim()).map((d) => d.slice(0, 600)).slice(0, MAX_DEFS) }))
+      .filter((m) => m.defs.length).slice(0, MAX_POS);
+    w.category = cleanCategory(w.category);
+    const seen = new Set();
+    w.sightings = (Array.isArray(w.sightings) ? w.sightings : []).filter((x) => x && lib.books[x.bookId] && !seen.has(x.bookId) && seen.add(x.bookId))
+      .map((x) => ({ bookId: x.bookId, page: Number.isFinite(Number(x.page)) && x.page !== null && x.page !== '' ? Math.max(0, Math.round(Number(x.page))) : null, date: isValidDate(x.date) ? x.date : null }));
+    w.addedAt = Number(w.addedAt) || 0;
+    w.updatedAt = Number(w.updatedAt) || 0;
+    if (!byText.has(text)) byText.set(text, []);
+    byText.get(text).push(w);
+  }
+  for (const group of byText.values()) {
+    if (group.length < 2) continue;
+    group.sort((a, b) => a.addedAt - b.addedAt || (a.id < b.id ? -1 : 1));
+    const [keep, ...others] = group;
+    const newest = [...group].sort((a, b) => b.updatedAt - a.updatedAt)[0];
+    for (const o of others) {
+      for (const x of o.sightings) if (!keep.sightings.some((k) => k.bookId === x.bookId)) keep.sightings.push(x);
+      if (!keep.meanings.length && o.meanings.length) { keep.meanings = o.meanings; keep.phonetic = o.phonetic; }
+      delete lib.words[o.id];
+      lib.deleted[o.id] = Math.max(lib.deleted[o.id] || 0, o.updatedAt);
+    }
+    if (newest.category) keep.category = newest.category;
+    keep.updatedAt = Math.max(...group.map((w) => w.updatedAt));
+  }
 }
 
 /**
@@ -111,7 +156,7 @@ export function merge(a, b) {
   const out = emptyLibrary();
   out.deleted = { ...a.deleted };
   for (const [id, t] of Object.entries(b.deleted)) out.deleted[id] = Math.max(out.deleted[id] || 0, t);
-  for (const k of ['books', 'log', 'goals']) {
+  for (const k of ['books', 'log', 'goals', 'words']) {
     const ids = new Set([...Object.keys(a[k]), ...Object.keys(b[k])]);
     for (const id of ids) {
       const x = a[k][id], y = b[k][id];
@@ -249,6 +294,8 @@ export function createStore({ storage = globalThis.localStorage, now = () => Dat
       removeFromList(id);
       for (const [lid, e] of Object.entries(lib.log)) if (e.bookId === id) { delete lib.log[lid]; lib.deleted[lid] = now(); }
       for (const g of Object.values(lib.goals)) if (g.bookIds.includes(id)) { g.bookIds = g.bookIds.filter((x) => x !== id); touch(g); }
+      // kept words stay; they just lose the sighting in this book
+      for (const w of Object.values(lib.words)) if (w.sightings.some((x) => x.bookId === id)) { w.sightings = w.sightings.filter((x) => x.bookId !== id); touch(w); }
       commit('delete-book');
     },
 
@@ -349,6 +396,86 @@ export function createStore({ storage = globalThis.localStorage, now = () => Dat
       commit('goal-delete');
     },
 
+    // ---- words (STRATEGY §8.13) ----
+    /**
+     * Keep a word: { word, phonetic, meanings, category, bookId, page, date }. A word you've kept before
+     * gains the sighting (and the new category or definition) instead of a second entry. Returns its id.
+     */
+    keepWord(input) {
+      const text = cleanWord(input.word);
+      if (!text) return null;
+      let w = Object.values(lib.words).find((x) => x.word === text);
+      if (!w) {
+        const id = newId('w');
+        w = lib.words[id] = { id, word: text, phonetic: '', meanings: [], category: '', sightings: [], addedAt: now() };
+      }
+      if (Array.isArray(input.meanings) && input.meanings.length) { w.meanings = JSON.parse(JSON.stringify(input.meanings)); w.phonetic = String(input.phonetic || ''); }
+      if ('category' in input) w.category = cleanCategory(input.category);
+      if (input.bookId && lib.books[input.bookId] && !w.sightings.some((x) => x.bookId === input.bookId)) {
+        w.sightings.push({ bookId: input.bookId, page: input.page ?? null, date: isValidDate(input.date) ? input.date : today() });
+      }
+      touch(w);
+      commit('word');
+      return w.id;
+    },
+
+    setWordCategory(id, category) {
+      const w = lib.words[id];
+      if (!w) return;
+      w.category = cleanCategory(category);
+      touch(w);
+      commit('word');
+    },
+
+    addSighting(id, { bookId, page = null, date }) {
+      const w = lib.words[id];
+      if (!w || !lib.books[bookId] || w.sightings.some((x) => x.bookId === bookId)) return;
+      w.sightings.push({ bookId, page, date: isValidDate(date) ? date : today() });
+      touch(w);
+      commit('word');
+    },
+
+    removeSighting(id, bookId) {
+      const w = lib.words[id];
+      if (!w) return;
+      w.sightings = w.sightings.filter((x) => x.bookId !== bookId);
+      touch(w);
+      commit('word');
+    },
+
+    /** A fresh definition for a word kept without one (e.g. while offline). */
+    setMeaning(id, { phonetic = '', meanings = [] }) {
+      const w = lib.words[id];
+      if (!w || !meanings.length) return;
+      w.meanings = JSON.parse(JSON.stringify(meanings));
+      w.phonetic = String(phonetic || '');
+      touch(w);
+      commit('word');
+    },
+
+    deleteWord(id) {
+      if (!lib.words[id]) return;
+      delete lib.words[id];
+      lib.deleted[id] = now();
+      commit('word-delete');
+    },
+
+    /** Rename a category on every word filed under it. Renaming onto another category joins the two. */
+    renameCategory(from, to) {
+      const a = cleanCategory(from).toLocaleLowerCase('en-GB');
+      let b = cleanCategory(to);
+      if (!a) return 0;
+      // joining another category takes its spelling
+      const other = Object.values(lib.words).find((w) => w.category && w.category.toLocaleLowerCase('en-GB') !== a && w.category.toLocaleLowerCase('en-GB') === b.toLocaleLowerCase('en-GB'));
+      if (other) b = other.category;
+      let n = 0;
+      for (const w of Object.values(lib.words)) {
+        if (w.category && w.category.toLocaleLowerCase('en-GB') === a) { w.category = b; touch(w); n++; }
+      }
+      if (n) commit('word');
+      return n;
+    },
+
     // ---- settings ----
     setDailyTarget(n) {
       lib.settings.dailyTarget = Math.max(0, Math.min(2000, Math.round(n)));
@@ -403,13 +530,13 @@ export function createStore({ storage = globalThis.localStorage, now = () => Dat
     restore(snap) {
       const back = normalise(JSON.parse(JSON.stringify(snap)));
       const t = now();
-      for (const k of ['books', 'log', 'goals']) {
+      for (const k of ['books', 'log', 'goals', 'words']) {
         for (const [id, rec] of Object.entries(back[k])) {
           if (!lib[k][id] || JSON.stringify(lib[k][id]) !== JSON.stringify(rec)) rec.updatedAt = t;
         }
       }
       back.deleted = { ...lib.deleted };
-      for (const k of ['books', 'log', 'goals']) for (const id of Object.keys(back[k])) delete back.deleted[id];
+      for (const k of ['books', 'log', 'goals', 'words']) for (const id of Object.keys(back[k])) delete back.deleted[id];
       back.listOrderUpdatedAt = t;
       lib = back;
       commit('undo');
@@ -422,7 +549,7 @@ export function createStore({ storage = globalThis.localStorage, now = () => Dat
 
     clearAll() {
       const tomb = { ...lib.deleted };
-      for (const k of ['books', 'log', 'goals']) for (const id of Object.keys(lib[k])) tomb[id] = now();
+      for (const k of ['books', 'log', 'goals', 'words']) for (const id of Object.keys(lib[k])) tomb[id] = now();
       const settings = lib.settings;
       lib = emptyLibrary();
       lib.settings = settings;
