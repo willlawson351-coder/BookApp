@@ -52,7 +52,7 @@ export function render(ctx) {
       ${r.map((b) => spine(lib, b, { act: 'open-book' })).join('')}
       ${i === rows.length - 1 || !rows.length ? `<div class="bookend" aria-hidden="true"></div>
       <div style="padding-left:8px;padding-bottom:6px;align-self:flex-end;flex-shrink:0">
-        <div class="sc muted" style="font-size:14px">due</div>
+        <div class="sc">due</div>
         <div class="num-big">${esc(fmtShort(focus.end))}</div>
         <div class="hint">${esc(dueText)}</div>
       </div>` : ''}
@@ -82,7 +82,7 @@ export function render(ctx) {
 
   // other goals as little shelves
   const others = goals.filter((g) => g.id !== focus.id);
-  html += `<hr class="rule"><div class="pad mt-s row"><span class="sc" style="font-size:15px">${others.length ? 'other goals' : 'more goals'}</span><button class="link small" data-act="new-goal">+ New goal</button></div>`;
+  html += `<hr class="rule"><div class="pad mt-s row"><span class="sc">${others.length ? 'other goals' : 'more goals'}</span><button class="link small" data-act="new-goal">+ New goal</button></div>`;
   for (const g of others) {
     const q = goalProgress(lib, g, today);
     const mini = q.books.slice(0, 6).map((b) => `<span class="mini-spine" style="width:${Math.max(7, Math.round(b.pages / 40))}px;height:${30 + (b.pages % 14)}px;background-color:${spineColor(lib, b)}"></span>`).join('');

@@ -121,8 +121,8 @@ function contents(ctx) {
     ['shelf', 'The shelf', `${nBooks} ${nBooks === 1 ? 'book' : 'books'}`],
     ['year', 'Reading year', per.current && fc.finishAll ? `list done by ${fmtShortYear(fc.finishAll, yearOf(today))}` : `${nBooks} books`],
   ];
-  html += `<section class="pad mt-l"><div class="sc" style="font-size:15px;border-bottom:1px solid var(--ink);padding-bottom:4px">contents</div>
-    ${rows.map(([k, t, v], i) => `<a class="leader" href="#/stats/${k}"><span class="sc muted" style="width:22px;font-size:15px">${['i', 'ii', 'iii', 'iv', 'v'][i]}</span><span class="t">${esc(t)}</span><span class="fill"></span><span class="v" style="font-size:16px">${esc(v)}</span></a>`).join('')}
+  html += `<section class="pad mt-l"><div class="sc section-label">contents</div>
+    ${rows.map(([k, t, v], i) => `<a class="leader" href="#/stats/${k}"><span class="muted it" style="width:22px;font-size:16px">${['i', 'ii', 'iii', 'iv', 'v'][i]}</span><span class="t">${esc(t)}</span><span class="fill"></span><span class="v" style="font-size:16px">${esc(v)}</span></a>`).join('')}
   </section>`;
 
   // the numbers
@@ -135,7 +135,7 @@ function contents(ctx) {
     ['Fastest read', s.fastest ? `${s.fastest.title}, ${daysToFinish(s.fastest)} ${daysToFinish(s.fastest) === 1 ? 'day' : 'days'}` : '—'],
     ['Biggest day', s.bestDay ? `${fmtShortYear(s.bestDay.date, yearOf(today))}, ${s.bestDay.pages} pp` : '—'],
   ].filter(Boolean);
-  html += `<section class="pad mt"><div class="sc" style="font-size:15px;border-bottom:1px solid var(--ink);padding-bottom:4px">in numbers</div>
+  html += `<section class="pad mt"><div class="sc section-label">in numbers</div>
     ${items.map(([t, v]) => `<div class="leader"><span class="t" style="font-size:18px">${esc(t)}</span><span class="fill"></span><span class="v" style="font-size:17px;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(v)}</span></div>`).join('')}
   </section>`;
   if (per.current) {
@@ -206,7 +206,7 @@ function pace(ctx) {
   const tgtPts = range(`${y}-01-01`, `${y}-12-31`).map((d, i) => { cum += lib.settings.targetOverrides[d] ?? lib.settings.dailyTarget; return i % 7 === 0 || i === days - 1 ? `${X(i).toFixed(1)},${Y(cum).toFixed(1)}` : null; }).filter(Boolean).join(' ');
   const li = diffDays(`${y}-01-01`, lastDay);
   const months = [0, 3, 6, 9].map((m) => `<text class="axis" x="${X(diffDays(`${y}-01-01`, `${y}-${String(m + 1).padStart(2, '0')}-01`)).toFixed(1)}" y="${H - 6}">${monthShort(m)}</text>`).join('');
-  html += `<section class="mt"><div class="pad row"><span class="sc" style="font-size:15px">the year, page by page</span><span class="hint">${num(read)} pp</span></div>
+  html += `<section class="mt"><div class="pad row"><span class="sc">the year, page by page</span><span class="hint">${num(read)} pp</span></div>
     <div class="chart" role="img" aria-label="${esc(`Running total of pages in ${y}: ${num(read)} read against a target of ${num(yearTarget)} for the year`)}">
     <svg viewBox="0 0 ${W} ${H}" aria-hidden="true">
       <polyline points="${tgtPts}" fill="none" stroke="#6B6153" stroke-width="1.5" stroke-dasharray="4 4"></polyline>
@@ -261,7 +261,7 @@ function rhythm(ctx) {
   const maxDay = Math.max(1, ...range(`${y}-01-01`, end).map((d) => byDate.get(d) || 0));
   const k = 40 / Math.max(maxDay, lib.settings.dailyTarget * 1.6);
   const genresSeen = new Set();
-  html += `<section class="mt"><div class="pad row"><span class="sc" style="font-size:15px">the year on twelve shelves</span><span class="hint">pages</span></div>`;
+  html += `<section class="mt"><div class="pad row"><span class="sc">the year on twelve shelves</span><span class="hint">pages</span></div>`;
   for (let m = 0; m < 12; m++) {
     const from = `${y}-${String(m + 1).padStart(2, '0')}-01`;
     if (from > end) break;
@@ -328,7 +328,7 @@ function genres(ctx) {
   const max = Math.max(...g.map((x) => x[metric]));
   const maxW = Math.min(window.innerWidth || 390, 480) - 32 - 70;
   const pile = [...g].sort((a, b) => a[metric] - b[metric]).slice(-8);
-  html += `<section class="mt"><div class="pad row"><span class="sc" style="font-size:15px">the pile</span><span class="hint">${metric} · rating</span></div>
+  html += `<section class="mt"><div class="pad row"><span class="sc">the pile</span><span class="hint">${metric} · rating</span></div>
     <div style="padding:6px 16px 0 16px">${pile.map((x) => {
       const c = genreColor(lib, x.genre);
       const w = Math.round(120 + ((maxW - 120) * x[metric]) / max);
@@ -417,7 +417,7 @@ function shelf(ctx) {
     const ticksP = [0, Math.round(maxP / 2 / 100) * 100, Math.round(maxP / 100) * 100];
     const avgD = pts.reduce((a, p) => a + p.d, 0) / pts.length;
     const slower = pts.filter((p) => p.b.pages / p.d < t).length;
-    html += `<section class="mt-l"><div class="pad row"><span class="sc" style="font-size:15px">length against time</span><span class="hint">days · pages</span></div>
+    html += `<section class="mt-l"><div class="pad row"><span class="sc">length against time</span><span class="hint">days · pages</span></div>
       <div class="chart" role="img" aria-label="${esc(`Each finished book by days taken and pages; ${slower} of ${pts.length} took longer than ${t} a day would`)}">
       <svg viewBox="0 0 ${W} ${H}" aria-hidden="true">
         <line x1="${pl}" y1="${H - pb}" x2="${W}" y2="${H - pb}" stroke="#2A2119"></line>

@@ -252,6 +252,28 @@ A sage-green band sits at the top of each screen, on a pale sage background, wit
 
 Exact colours are to be confirmed against contrast checks during the build.
 
+### 8.14 The shelf world, cleaned up (21 Dec 2026)
+
+Picked from the aesthetics canvas (row 7): keep everything that makes it a bookshelf (the warm wall
+`#EAE0CD`, oak planks, real-book spines with gilt lines, cloth bands and label panels, the cast-iron stove),
+and borrow the *Birch* mock-up's tidiness for everything around the books. The earlier Birch rows went too far
+from the app: too light a background, books that didn't look like books, and a stove that didn't fit.
+
+- **Type.** Newsreader (with italics) for headlines, titles, prose and numbers; DM Sans for labels, hints and
+  controls. Both are vendored in `vendor/fonts` (SIL Open Font Licence) and cached by the service worker, so the
+  app still opens offline. Times New Roman and small caps are gone.
+- **Labels** are quiet sans in sentence case ("December, a volume a day", "On the desk"), not small caps.
+- **Toggles** are segmented controls: a `#DDD1B9` track with the chosen option on paper.
+- **Nav** is five sans words with an ochre dot under the current tab, over a light rule.
+- **Buttons** are deep green `#2F4A36` with rounded corners (14px); links are green sans words, not underlined
+  italics.
+- **Today:** the date alone as the label; pace as one big italic line ("51 pages ahead", rust when behind) with a
+  sub-line and the Week/Month/Year switch; each goal as a little shelf (finished books stand in their colours,
+  the rest are dashed gaps, then a bookend); a full-width "Log today's pages" button.
+- **Library:** a filled "+ Add" button; "The pile" and "Words" as small pills under the title; the selected book
+  shows on the one paper card (radius 16) in the app.
+- **Streak page:** a heat track from *Warming* to *White hot* under the stove.
+
 ### 8.13 The dictionary (13 Dec 2026)
 Chosen from the canvas page *A built-in dictionary, without a sixth tab* (option A: the tab bar stays at five).
 - **Look up** from Today (beside "Log today's pages"), from the word book, or from any book's details. The

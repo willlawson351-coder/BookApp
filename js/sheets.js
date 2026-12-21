@@ -442,9 +442,9 @@ export function goalSheet(ctx, goalId) {
         const fromDay = t > st.start ? t : st.start;
         const daysAvail = Math.max(1, diffDays(fromDay, st.end) + 1);
         const perDay = prog.remaining / daysAvail;
-        preview = `<div class="cols"><div><div class="sc muted" style="font-size:14px">pages a day</div><div class="big">${num(Math.ceil(perDay))}</div>
+        preview = `<div class="cols"><div><div class="sc">pages a day</div><div class="big">${num(Math.ceil(perDay))}</div>
             <div class="hint">${num(prog.remaining)} pages over ${daysAvail} ${daysAvail === 1 ? 'day' : 'days'}</div></div>
-          <div><div class="sc muted" style="font-size:14px">a book every</div><div class="big">${(prog.totalDays / ids.length).toFixed(1)} days</div>
+          <div><div class="sc">a book every</div><div class="big">${(prog.totalDays / ids.length).toFixed(1)} days</div>
             <div class="hint">${ids.length} ${ids.length === 1 ? 'book' : 'books'} in ${prog.totalDays} days</div></div></div>
           <p class="prose mt-s" style="font-size:16px">${target ? (perDay > target ? `That's <span class="behind">${words(Math.ceil(perDay - target))} a day more</span> than your usual ${words(target)}.` : `That fits inside your usual <span class="ahead">${words(target)} a day</span>.`) : ''}</p>`;
       }
@@ -621,7 +621,7 @@ export function streakSheet(ctx) {
         h = `${Words(n)} ${n === 1 ? 'day' : 'days'} running`;
         if (st.state === 'waiting') sub = `The embers are waiting: ${pp(st.needToday)} more today keep it going.`;
         else if (!st.readToday && st.targetToday > 0) sub = 'A spare log is keeping it in today. Read a page to add today to the run.';
-        else sub = n === 1 ? 'It starts here.' : `on schedule since ${fmtLong(st.since)}`;
+        else sub = n === 1 ? 'It starts here.' : `On schedule since ${fmtLong(st.since)}.`;
       }
       // the last fortnight, as little books (faded: the day finished behind)
       const days = [];
@@ -661,12 +661,15 @@ export function streakSheet(ctx) {
         : hh < 0.3 ? 'warming up' : hh < 0.55 ? 'drawing well' : hh < 0.75 ? 'burning hot' : hh < 0.95 ? 'roaring' : 'white hot';
       return `<div class="book-head" style="align-items:center">
           ${stove(n, { state: st.state, logs: st.spareLogs, size: 1 })}
-          <div class="txt"><div class="kicker">your streak · ${esc(stage)}</div><h2>${esc(h)}</h2><div class="hint" style="font-size:15px">${esc(sub)}</div></div>
+          <div class="txt"><div class="kicker">your streak · ${esc(stage)}</div><h2>${esc(h)}</h2><div class="sub" style="font-size:16px">${esc(sub)}</div></div>
         </div>
-        <div class="row mt" style="font-size:15px"><span class="sc">the last fortnight</span><span class="hint" style="font-size:13px">faded = fell behind · dashed = a day off</span></div>
+        ${st.state === 'lit' || st.state === 'waiting' ? `<div class="heat mt" role="img" aria-label="${esc(`How hot the stove is: ${stage}`)}"><span style="width:${Math.max(4, Math.round(hh * 100))}%"></span></div>
+        <div class="row hint" style="margin-top:6px"><span>Warming</span><span>Burning well</span><span>White hot</span></div>` : ''}
+        <div class="mt"><span class="sc">the last fortnight, a volume a day</span></div>
         <div class="streak-strip" role="img" aria-label="Reading over the last fourteen days, with the days that fell behind faded">${strip}</div>
         <div style="height:6px;background:var(--plank)"></div>
-        <div style="margin-top:16px;border-top:1px solid var(--ink)">
+        <div class="hint" style="margin-top:6px">Faded: fell behind that day. Dashed: a day off, which pauses the run without ending it.</div>
+        <div style="margin-top:16px;border-top:1px solid var(--rule-strong)">
           ${logs ? `<div class="leader"><span class="t" style="font-size:18px">Spare logs</span><span class="fill"></span><span class="v" style="font-size:17px">${esc(logs)}</span></div>` : ''}
           <div class="leader"><span class="t" style="font-size:18px">Best run</span><span class="fill"></span><span class="v" style="font-size:17px">${esc(best)}</span></div>
           <div class="leader"><span class="t" style="font-size:18px">This year</span><span class="fill"></span><span class="v" style="font-size:17px">${st.readingDaysThisYear} reading ${st.readingDaysThisYear === 1 ? 'day' : 'days'}</span></div>

@@ -115,9 +115,9 @@ function check(cond, msg) {
 
   console.log('The pile: link, lift, drag and keys');
   await page.goto(base + '#/library');
-  await page.getByRole('link', { name: 'list ›' }).click();
+  await page.getByRole('link', { name: 'The pile' }).click();
   await page.locator('#pile').waitFor();
-  check(page.url().endsWith('#/pile'), '"list ›" opens the pile');
+  check(page.url().endsWith('#/pile'), '"The pile" opens the pile');
   const order = async () => page.locator('.pile-item .cover span:last-child').allInnerTexts();
   check(JSON.stringify(await order()) === JSON.stringify(['The Wager', 'Babel']), 'pile order starts Wager, Babel');
   const items = page.locator('.pile-item');
@@ -242,8 +242,8 @@ function check(cond, msg) {
 
   console.log('Dictionary: the word book');
   await page.goto(base + '#/library');
-  await page.getByRole('link', { name: 'words ›' }).click();
-  check(await page.getByRole('heading', { name: 'Two words' }).waitFor({ timeout: 3000 }).then(() => true, () => false), '"words ›" opens the word book');
+  await page.getByRole('link', { name: 'Words', exact: true }).click();
+  check(await page.getByRole('heading', { name: 'Two words' }).waitFor({ timeout: 3000 }).then(() => true, () => false), '"Words" opens the word book');
   const sus = page.locator('.wentry', { hasText: 'susurrus' });
   check((await sus.innerText()).includes('Babel') && (await sus.innerText()).includes('sound'), 'an entry shows its book and category');
   check((await page.locator('.wentry', { hasText: 'offlineword' }).innerText()).includes('No meaning saved yet'), 'a word kept offline waits for its meaning');

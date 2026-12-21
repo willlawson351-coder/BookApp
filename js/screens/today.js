@@ -1,6 +1,6 @@
 // Today: the month on a shelf (STRATEGY §8.4, option C).
 import { esc } from '../ui.js';
-import { fmtLong, fmtDay, range, startOfMonth, endOfMonth, monthName, monthIndex } from '../dates.js';
+import { fmtLong, fmtDay, fmtShort, range, startOfMonth, endOfMonth, monthName, monthIndex } from '../dates.js';
 import {
   pace, pagesByDate, pagesByDateBook, dayTarget, readingBooks, genreColor, genreOf, goalProgress, streakInfo, pagesDone,
 } from '../calc.js';
@@ -32,7 +32,7 @@ export function render(ctx) {
   return `
   <header class="head" style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
     <div style="min-width:0">
-      <div class="label">Today · ${esc(fmtLong(today))}</div>
+      <div class="label">${esc(fmtLong(today))}</div>
       <h1 class="h1">${esc(headline)}</h1>
       <div class="sub">${esc(sub)}</div>
     </div>
@@ -42,7 +42,8 @@ export function render(ctx) {
   ${paceBlock(ctx)}
   ${deskBlock(ctx)}
   ${goalLine(ctx)}
-  <div class="pad mt-l links"><button class="link" data-act="log">Log today's pages</button><span class="dot" aria-hidden="true">·</span><button class="link" data-act="lookup">Look up a word</button></div>`;
+  <div class="pad mt-l"><button class="btn wide" data-act="log">Log today's pages</button></div>
+  <div class="pad mt-s" style="text-align:center"><button class="link tap" data-act="lookup">Look up a word</button></div>`;
 }
 
 /** The streak stove by the headline, with the run's number beside it. Tap it for the streak page. */
@@ -135,7 +136,7 @@ function monthShelf(ctx, byDate) {
       ${vols}
     </div>
     ${plank()}
-    <div class="row" style="padding:6px 8px 0 8px;font-size:13px;font-style:italic;color:var(--muted)">
+    <div class="shelf-foot">
       <span>1 ${esc(monthName(monthIndex(today)).slice(0, 3))}</span><span style="text-align:center">${esc(readout)}</span><span>${days.length} ${esc(monthName(monthIndex(today)).slice(0, 3))}</span>
     </div>
   </section>`;
@@ -149,20 +150,27 @@ function paceBlock(ctx) {
   const abs = Math.abs(Math.round(p.delta));
   const days = Math.abs(p.deltaDays);
   const dayWords = days < 0.75 ? 'about half a day' : days < 1.5 ? 'about a day' : `about ${words(Math.round(days))} days`;
-  let text;
+  const pg = abs === 1 ? 'page' : 'pages';
+  let big, line;
   if (p.state === 'level') {
-    text = `You're <span class="ahead">level</span> for ${name}: ${num(p.read)} pages against ${num(p.expected)} so far.`;
+    big = 'Level';
+    line = `${name}: ${num(p.read)} pages against ${num(p.expected)}`;
   } else if (p.state === 'ahead') {
-    text = `You're <span class="ahead">${esc(words(abs))} ${abs === 1 ? 'page' : 'pages'} ahead</span> ${name}, ${dayWords} in hand.`;
+    big = `${num(abs)} ${pg} ahead`;
+    line = `${name}, ${dayWords} in hand`;
   } else {
-    text = `You're <span class="behind">${esc(words(abs))} ${abs === 1 ? 'page' : 'pages'} behind</span> ${name}, ${dayWords}. An extra ${esc(words(abs))} over the next few days makes it up.`;
+    big = `${num(abs)} ${pg} behind`;
+    line = `${name}, ${dayWords}. A few extra pages over the next days make it up.`;
   }
   const opts = ['week', 'month', 'year'].map((k) =>
     `<button class="word" data-act="pace" data-id="${k}" aria-pressed="${k === p.period}">${k}</button>`).join('');
   return `
-  <section class="pad mt">
-    <p class="prose">${text}</p>
-    <div class="words" role="group" aria-label="Pace for">${opts}</div>
+  <section class="pad mt pace">
+    <span class="big${p.state === 'behind' ? ' behind' : ''}">${esc(big)}</span>
+    <div class="pace-row">
+      <p>${esc(line.charAt(0).toUpperCase() + line.slice(1))}</p>
+      <div class="words" role="group" aria-label="Pace for">${opts}</div>
+    </div>
   </section>`;
 }
 
@@ -170,13 +178,13 @@ function deskBlock(ctx) {
   const { lib } = ctx;
   const desk = readingBooks(lib);
   if (!desk.length) {
-    return `<section class="pad mt-l"><div class="sc" style="font-size:15px">on the desk</div>
+    return `<section class="pad mt-l"><div class="sc">on the desk</div>
       <p class="hint mt-s">Nothing on the desk. <button class="link small" data-act="go-list">Start one from your list</button></p></section>`;
   }
   const w = Math.min(window.innerWidth || 390, 480) - 60;
   return `
   <section class="mt-l">
-    <div class="pad row"><span class="sc" style="font-size:15px">on the desk</span><span class="hint">tap a book for more</span></div>
+    <div class="pad row"><span class="sc">on the desk</span><span class="hint">Tap a book for more</span></div>
     <div class="desk">
       ${desk.map((b, i) => flatBook(lib, b, {
         width: Math.round(w - (i % 2) * 22),
@@ -194,14 +202,30 @@ function goalLine(ctx) {
   if (!active.length) return '';
   const lines = active.map((g) => {
     const p = goalProgress(lib, g, today);
+    const finished = p.books.filter((b) => b.status === 'finished').length;
     let s;
-    if (!p.books.length) s = 'no books in it yet';
-    else if (p.state === 'done') s = 'all finished';
-    else if (p.state === 'level') s = `on plan · ${num(Math.ceil(p.needed))} a day`;
-    else s = `${num(Math.abs(Math.round(p.delta)))} ${p.state} · ${num(Math.ceil(p.needed))} a day`;
-    return `<a class="leader" href="#/goals/${encodeURIComponent(g.id)}"><span class="t">${esc(g.name)}</span><span class="fill"></span><span class="v ${p.state === 'behind' ? 'behind' : ''}" style="font-size:16px">${esc(s)}</span></a>`;
+    if (!p.books.length) s = 'No books in it yet';
+    else if (p.state === 'done') s = 'All finished';
+    else if (p.state === 'level') s = `On plan · ${num(Math.ceil(p.needed))} a day`;
+    else s = `<span class="${p.state === 'behind' ? 'behind' : ''}">${num(Math.abs(Math.round(p.delta)))} pp ${p.state}</span> · ${num(Math.ceil(p.needed))} a day`;
+    const head = p.books.length ? `${finished} of ${p.books.length} · by ${esc(fmtShort(g.end))} · ` : '';
+    return `<a class="goal-line" href="#/goals/${encodeURIComponent(g.id)}">${miniShelf(lib, p.books)}<span style="flex:1;min-width:0"><span class="g-name">${esc(g.name)}</span><span class="g-state">${head}${p.books.length ? s : esc(s)}</span></span></a>`;
   }).join('');
-  return `<section class="pad mt"><div class="sc" style="font-size:15px">${active.length > 1 ? 'goals' : 'goal'}</div>${lines}</section>`;
+  return `<section class="pad mt-l"><div class="sc">${active.length > 1 ? 'goals' : 'goal'}</div><div class="mt-s">${lines}</div></section>`;
+}
+
+/** A goal's books as a little shelf: finished ones stand in their colours, the rest are dashed gaps. */
+function miniShelf(lib, books) {
+  const shown = books.slice(0, 8);
+  const vols = shown.map((b) => {
+    const h = 30 + Math.min(14, Math.round(b.pages / 45));
+    const w = Math.max(11, Math.min(16, Math.round(b.pages / 32)));
+    return b.status === 'finished'
+      ? `<span style="height:${h}px;width:${w}px;background-color:${genreColor(lib, genreOf(b)).bg}"></span>`
+      : `<span class="gap" style="height:${h}px;width:${w}px"></span>`;
+  }).join('');
+  const more = books.length > shown.length ? `<span class="more">+${books.length - shown.length}</span>` : '';
+  return `<span class="mini-shelf" aria-hidden="true">${vols || '<span class="gap" style="height:36px"></span>'}${more}<span class="end"></span></span>`;
 }
 
 export const actions = {
