@@ -1,5 +1,6 @@
 // BookApp entry point: store, router, rendering and the actions every screen shares.
 import { createStore } from './store.js';
+import { applyTheme } from './theme.js';
 import { today as todayFn } from './dates.js';
 import { toast, openSheet, renderSheet, sheetIsOpen, closeSheet } from './ui.js';
 import * as todayScreen from './screens/today.js';
@@ -19,6 +20,7 @@ const SCREENS = {
 };
 const TAB_OF = { today: 'today', library: 'library', pile: 'library', words: 'library', goals: 'goals', stats: 'stats', me: 'me' };
 
+applyTheme();
 const store = createStore();
 const main = document.getElementById('main');
 

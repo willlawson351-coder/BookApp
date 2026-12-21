@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#EAE0CD">
+<script>
+  // set the look before the first paint so a dark choice doesn't flash light (js/theme.js does the rest)
+  try { var t = localStorage.getItem('bookapp-theme'); if (t === 'auto') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'forest' : 'warm';
+    if (t === 'forest') { document.documentElement.dataset.theme = 'forest'; document.querySelector('meta[name="theme-color"]').content = '#1F2D25'; } } catch (e) {}
+</script>
 <meta name="description" content="Track the books you read: pages a day, your reading list, goals and stats.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">

@@ -209,15 +209,15 @@ function pace(ctx) {
   html += `<section class="mt"><div class="pad row"><span class="sc">the year, page by page</span><span class="hint">${num(read)} pp</span></div>
     <div class="chart" role="img" aria-label="${esc(`Running total of pages in ${y}: ${num(read)} read against a target of ${num(yearTarget)} for the year`)}">
     <svg viewBox="0 0 ${W} ${H}" aria-hidden="true">
-      <polyline points="${tgtPts}" fill="none" stroke="#6B6153" stroke-width="1.5" stroke-dasharray="4 4"></polyline>
-      ${per.current ? `<line x1="${X(li).toFixed(1)}" y1="${Y(read).toFixed(1)}" x2="${X(days - 1).toFixed(1)}" y2="${Y(projEnd).toFixed(1)}" stroke="#2A2119" stroke-width="1.5" stroke-dasharray="2 4"></line>` : ''}
-      <polyline points="${pts}" fill="none" stroke="#2A2119" stroke-width="2.2" stroke-linejoin="round"></polyline>
-      <circle cx="${X(li).toFixed(1)}" cy="${Y(read).toFixed(1)}" r="5" fill="#2A2119" stroke="#EAE0CD" stroke-width="2"></circle>
-      <line x1="0" x2="${W}" y1="${H - padB}" y2="${H - padB}" stroke="#2A2119"></line>
+      <polyline points="${tgtPts}" fill="none" style="stroke:var(--muted)" stroke-width="1.5" stroke-dasharray="4 4"></polyline>
+      ${per.current ? `<line x1="${X(li).toFixed(1)}" y1="${Y(read).toFixed(1)}" x2="${X(days - 1).toFixed(1)}" y2="${Y(projEnd).toFixed(1)}" style="stroke:var(--ink)" stroke-width="1.5" stroke-dasharray="2 4"></line>` : ''}
+      <polyline points="${pts}" fill="none" style="stroke:var(--ink)" stroke-width="2.2" stroke-linejoin="round"></polyline>
+      <circle cx="${X(li).toFixed(1)}" cy="${Y(read).toFixed(1)}" r="5" style="fill:var(--ink);stroke:var(--wall)" stroke-width="2"></circle>
+      <line x1="0" x2="${W}" y1="${H - padB}" y2="${H - padB}" style="stroke:var(--ink)"></line>
       <text class="axis" x="${W - 2}" y="${Y(yearTarget) - 6}" text-anchor="end">target ${num(yearTarget)}</text>
       ${months}
     </svg></div>
-    <div class="legend"><span><span class="sw" style="background:#2A2119"></span>read</span><span><span class="sw" style="background:transparent;border-top:2px dashed #6B6153;height:0;width:12px"></span>target, ${esc(words(lib.settings.dailyTarget))} a day</span></div>
+    <div class="legend"><span><span class="sw" style="background:var(--ink)"></span>read</span><span><span class="sw" style="background:transparent;border-top:2px dashed var(--muted);height:0;width:12px"></span>target, ${esc(words(lib.settings.dailyTarget))} a day</span></div>
   </section>`;
   if (per.current) {
     const inHand = delta / t;
@@ -271,7 +271,7 @@ function rhythm(ctx) {
       if (d > end) return `<span style="width:${dayW}px;flex-shrink:0"></span>`;
       const p = byDate.get(d) || 0;
       total += p;
-      if (!p) return `<span title="${esc(fmtDay(d))}: day off" style="width:${dayW}px;height:3px;background:#B8AC96;flex-shrink:0"></span>`;
+      if (!p) return `<span title="${esc(fmtDay(d))}: day off" style="width:${dayW}px;height:3px;background:var(--dash);flex-shrink:0"></span>`;
       const day = perBook.get(d) || {};
       const top = Object.keys(day).sort((a, b) => day[b] - day[a])[0];
       const g = top && lib.books[top] ? genreOf(lib.books[top]) : null;
@@ -283,7 +283,7 @@ function rhythm(ctx) {
     html += `<div style="display:flex;align-items:flex-end;gap:10px;padding:8px 20px 0 20px">
       <span class="it muted" style="width:30px;font-size:14px;flex-shrink:0">${monthShort(m)}</span>
       <span style="flex:1;min-width:0"><span style="display:flex;align-items:flex-end;gap:1px;height:42px;position:relative">
-        <span style="position:absolute;left:0;right:0;bottom:${Math.round(lib.settings.dailyTarget * k)}px;border-top:1px dashed rgba(42,33,25,0.35)"></span>${spines}</span>
+        <span style="position:absolute;left:0;right:0;bottom:${Math.round(lib.settings.dailyTarget * k)}px;border-top:1px dashed var(--target-line)"></span>${spines}</span>
         <span style="display:block;height:4px;background:var(--plank)"></span></span>
       <span style="width:46px;text-align:right;font-size:14px;flex-shrink:0">${num(total)}</span>
     </div>`;
@@ -420,12 +420,12 @@ function shelf(ctx) {
     html += `<section class="mt-l"><div class="pad row"><span class="sc">length against time</span><span class="hint">days · pages</span></div>
       <div class="chart" role="img" aria-label="${esc(`Each finished book by days taken and pages; ${slower} of ${pts.length} took longer than ${t} a day would`)}">
       <svg viewBox="0 0 ${W} ${H}" aria-hidden="true">
-        <line x1="${pl}" y1="${H - pb}" x2="${W}" y2="${H - pb}" stroke="#2A2119"></line>
-        <line x1="${pl}" y1="8" x2="${pl}" y2="${H - pb}" stroke="#CBBFA6"></line>
-        <line x1="${X(0)}" y1="${Y(0)}" x2="${X(lineEnd)}" y2="${Y(lineEnd * t)}" stroke="#6B6153" stroke-dasharray="4 4"></line>
+        <line x1="${pl}" y1="${H - pb}" x2="${W}" y2="${H - pb}" style="stroke:var(--ink)"></line>
+        <line x1="${pl}" y1="8" x2="${pl}" y2="${H - pb}" style="stroke:var(--rule-strong)"></line>
+        <line x1="${X(0)}" y1="${Y(0)}" x2="${X(lineEnd)}" y2="${Y(lineEnd * t)}" style="stroke:var(--muted)" stroke-dasharray="4 4"></line>
         ${ticksD.map((d) => `<text class="axis" x="${X(d)}" y="${H - 8}" text-anchor="middle">${d}</text>`).join('')}
         ${ticksP.map((p) => `<text class="axis" x="${pl - 6}" y="${Y(p) + 4}" text-anchor="end">${p}</text>`).join('')}
-        ${pts.map((p) => `<circle cx="${X(p.d).toFixed(1)}" cy="${Y(p.b.pages).toFixed(1)}" r="5" fill="${genreColor(lib, genreOf(p.b)).bg}" stroke="#EAE0CD" stroke-width="1.5"><title>${esc(`${p.b.title}: ${p.b.pages} pages in ${p.d} days`)}</title></circle>`).join('')}
+        ${pts.map((p) => `<circle cx="${X(p.d).toFixed(1)}" cy="${Y(p.b.pages).toFixed(1)}" r="5" fill="${genreColor(lib, genreOf(p.b)).bg}" style="stroke:var(--wall)" stroke-width="1.5"><title>${esc(`${p.b.title}: ${p.b.pages} pages in ${p.d} days`)}</title></circle>`).join('')}
       </svg></div>
       <p class="pad prose mt-s">A book takes you <span class="good">${esc(words(Math.round(avgD)))} days</span> on average. Dots below the dashes took longer than ${esc(words(t))} a day would.</p>
     </section>`;
