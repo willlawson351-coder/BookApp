@@ -107,7 +107,7 @@ function monthShelf(ctx, byDate) {
       return `<button class="vol" data-act="day" data-id="${d}" aria-pressed="${sel}" aria-label="${esc(`Today: ${p} of ${t} pages`)}"
         style="height:${h}px;background:linear-gradient(to top, var(--ochre) 0 ${Math.round((Math.min(p, Math.max(t, p)) / (h / k)) * 100)}%, transparent 0);border:1px solid var(--ochre);box-shadow:none"></button>`;
     }
-    if (!p) return `<button class="vol stub" data-act="day" data-id="${d}" aria-pressed="${sel}" aria-label="${esc(`${fmtDay(d)}: no reading`)}" style="height:3px;background:#A89A85;box-shadow:none"></button>`;
+    if (!p) return `<button class="vol stub" data-act="day" data-id="${d}" aria-pressed="${sel}" aria-label="${esc(`${fmtDay(d)}: no reading`)}" style="height:3px;background:var(--dash);box-shadow:none"></button>`;
     const day = perBook.get(d) || {};
     const topBook = Object.keys(day).sort((a, b) => day[b] - day[a])[0];
     const col = topBook && lib.books[topBook] ? genreColor(lib, genreOf(lib.books[topBook])) : { bg: '#6B6153' };

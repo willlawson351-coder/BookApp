@@ -1,4 +1,5 @@
 // Me: account and sync, daily target with day-by-day overrides, week start, backup.
+import { THEMES, getTheme, setTheme } from '../theme.js';
 import { esc, toast, confirmSheet } from '../ui.js';
 import { yearOf, monthName, daysInMonth, weekday, addDays, fmtLong } from '../dates.js';
 import { dayTarget } from '../calc.js';
@@ -92,6 +93,11 @@ export function render(ctx) {
       <button class="word" data-act="week-start" data-id="0" aria-pressed="${s.weekStartsOn === 0}">sunday</button>
     </div></section>
 
+  <section class="pad mt-l"><div class="sc section-label">look</div>
+    <div class="words mt-s" role="group" aria-label="Look">${THEMES.map(([k, l]) =>
+      `<button class="word" data-act="theme" data-id="${k}" aria-pressed="${k === getTheme()}">${l}</button>`).join('')}</div>
+    <p class="hint mt-s">${getTheme() === 'auto' ? 'Forest library when your phone is in dark mode, the warm wall otherwise. ' : ''}Set on this device only.</p></section>
+
   <section class="pad mt-l"><div class="sc section-label">backup</div>
     <p class="hint mt-s">A copy of your whole library as a file. It doesn't need the account.</p>
     <div class="links mt-s">
@@ -162,6 +168,7 @@ export const actions = {
   cal(id, ctx) { ctx.ui.calMonth = id; ctx.render(); },
   'day-target'(id, ctx) { daySheet(ctx, id); },
   'week-start'(id, ctx) { ctx.store.setWeekStart(Number(id)); },
+  theme(id, ctx) { setTheme(id); ctx.render(); },
   export(id, ctx) {
     const blob = new Blob([ctx.store.exportJSON()], { type: 'application/json' });
     const a = document.createElement('a');

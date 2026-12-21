@@ -306,7 +306,7 @@ export function stove(days, { state = 'lit', logs = 0, size = 1, pile = true } =
     <path d="M30 60 L34 56" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="1.4" stroke-linecap="round"/>
     <circle cx="58" cy="64" r="2.2" fill="#B9822F"/>
     <rect x="18" y="38.5" width="48" height="2" rx="1" fill="${iron[1]}" opacity="0.6"/>
-    <rect x="2" y="92" width="${pile ? 108 : 80}" height="5" rx="1" fill="#A89A85"/>
+    <rect x="2" y="92" width="${pile ? 108 : 80}" height="5" rx="1" style="fill:var(--hearth, #A89A85)"/>
     ${pile ? woodpile(logs, 82, 91.5, 1.05) : ''}
   </svg>`;
 }

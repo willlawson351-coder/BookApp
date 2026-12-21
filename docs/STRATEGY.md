@@ -273,6 +273,12 @@ from the app: too light a background, books that didn't look like books, and a s
 - **Library:** a filled "+ Add" button; "The pile" and "Words" as small pills under the title; the selected book
   shows on the one paper card (radius 16) in the app.
 - **Streak page:** a heat track from *Warming* to *White hot* under the stove.
+- **Look (added the same day):** Me → Look offers *Warm wall*, *Forest library* (a dark green wall `#1F2D25`,
+  cream type `#EEE6D2`, brass `#D6B062` for buttons and links) or *Match my phone* (forest in dark mode). It's
+  kept per device, not synced. Colours that were written into the screens now come from CSS variables, so a
+  new scheme only needs a block of variables in `css/app.css`.
+- **Icon:** the streak stove, lit, on the forest wall (picked from seven options). The maskable icon keeps the
+  stove inside Android's safe circle; the splash screen uses the forest green.
 
 ### 8.13 The dictionary (13 Dec 2026)
 Chosen from the canvas page *A built-in dictionary, without a sixth tab* (option A: the tab bar stays at five).
