@@ -1,7 +1,7 @@
 // Offline support: keep the app's own files cached so it opens with no connection.
 // Same-origin files: served from the cache straight away and refreshed in the background.
 // Everything else (book look-ups, covers, sync) goes to the network as normal.
-const VERSION = 'bookapp-v11';
+const VERSION = 'bookapp-v12';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/app.js', 'js/calc.js', 'js/config.js', 'js/dates.js', 'js/lookup.js', 'js/parts.js', 'js/sample.js',
@@ -10,6 +10,9 @@ const SHELL = [
   'js/screens/stats.js', 'js/screens/me.js', 'js/screens/wordbook.js',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
   'vendor/supabase.js',
+  'vendor/fonts/Newsreader-normal-latin.woff2', 'vendor/fonts/Newsreader-normal-latin-ext.woff2',
+  'vendor/fonts/Newsreader-italic-latin.woff2', 'vendor/fonts/Newsreader-italic-latin-ext.woff2',
+  'vendor/fonts/DMSans-normal-latin.woff2', 'vendor/fonts/DMSans-normal-latin-ext.woff2',
 ];
 
 self.addEventListener('install', (event) => {

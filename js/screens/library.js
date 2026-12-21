@@ -37,14 +37,16 @@ export function render(ctx) {
   const pagesThisYear = thisYear.reduce((s, b) => s + b.pages, 0);
   let html = `
   <header class="head">
-    <div class="label">Library</div>
-    <div class="row"><h1 class="h1">Your shelves</h1><button class="link" data-act="add-book">+ Add</button></div>
-    <div class="sub">Left to right: finished, reading, your list.</div>
+    <div class="row" style="align-items:center"><h1 class="h1" style="margin:0">Your shelves</h1><button class="btn small" data-act="add-book">+ Add</button></div>
+    <div class="row" style="align-items:center;margin-top:8px">
+      <div class="hint" style="font-size:14px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${thisYear.length} this year · ${num(pagesThisYear)} pp</div>
+      <nav class="shelf-links" aria-label="More of your books"><a class="pill" href="#/pile">The pile</a><a class="pill" href="#/words">Words</a></nav>
+    </div>
   </header>`;
 
   // finished this year (wraps across shelves)
   html += `<section class="shelf" aria-label="Finished in ${year}">
-    <div class="shelf-label"><span class="sc">finished · ${year}</span><span class="hint">${thisYear.length} ${thisYear.length === 1 ? 'book' : 'books'} · ${num(pagesThisYear)} pp</span></div>
+    <div class="shelf-label"><span class="sc">finished · ${year}</span><span class="hint">Taller, better loved</span></div>
     ${thisYear.length ? shelves(ctx, thisYear, width) : emptyShelf(60, 'Books you finish this year stand here.')}
   </section>`;
 
@@ -75,7 +77,7 @@ export function render(ctx) {
   html += `<section class="shelf" aria-label="Reading and your list">
     <div class="shelf-label">
       <span class="sc">reading</span>
-      <span><a class="sc shelf-link" href="#/pile">list ›</a> <a class="sc shelf-link" href="#/words">words ›</a></span>
+      <span class="sc">then your list</span>
     </div>
     ${rows.map(row).join('<div class="shelf-gap"></div>')}
     <div style="padding:8px 8px 0 8px" class="hint">
@@ -103,11 +105,11 @@ function shelves(ctx, books, width) {
 function details(ctx, fc) {
   const { lib, ui, today } = ctx;
   const b = ui.selected && lib.books[ui.selected];
-  if (!b) return `<p class="pad hint mt">Tap a spine to see the book.</p>`;
+  if (!b) return `<p class="pad hint mt" style="font-size:14px">Tap a spine to see the book.</p>`;
   const y = yearOf(today);
   let kicker, line, acts;
   const link = (act, label, cls = '') => `<button class="link ${cls}" data-act="${act}" data-id="${esc(b.id)}">${label}</button>`;
-  const dot = '<span class="dot" aria-hidden="true">·</span>';
+  const dot = '';
   if (b.status === 'reading') {
     const pct = Math.round((pagesDone(b) / b.pages) * 100);
     const f = fc.byId[b.id];
@@ -127,16 +129,18 @@ function details(ctx, fc) {
     acts = [link('rate', b.rating ? 'Change rating' : 'Rate it'), link('open-book', 'Details', 'quiet')];
   }
   return `
-  <section class="pad mt" aria-live="polite" data-details style="scroll-margin-bottom:84px">
-    <div style="border-top:1px solid var(--ink);padding-top:10px" class="book-head">
-      ${cover(lib, b, 56)}
-      <div class="txt">
-        <div class="sc muted" style="font-size:14px">${esc(kicker)}</div>
-        <div class="row"><span class="h2" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(b.title)}</span><span style="flex-shrink:0">${num(b.pages)} pp</span></div>
-        <div class="muted" style="font-size:15px">${esc([b.author, line].filter(Boolean).join(' · '))}</div>
+  <section class="mt" aria-live="polite" data-details style="scroll-margin-bottom:84px;margin-left:16px;margin-right:16px">
+    <div class="card">
+      <div class="book-head" style="align-items:center">
+        ${cover(lib, b, 56)}
+        <div class="txt">
+          <div class="sc">${esc(kicker)}</div>
+          <div class="row"><span class="h2" style="font-style:normal;font-size:22px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(b.title)}</span><span class="hint" style="flex-shrink:0">${num(b.pages)} pp</span></div>
+          <div class="hint" style="font-size:13px">${esc([b.author, line].filter(Boolean).join(' · '))}</div>
+        </div>
       </div>
+      <div class="links mt-s">${acts.join(dot)}</div>
     </div>
-    <div class="links mt-s">${acts.join(dot)}</div>
   </section>`;
 }
 

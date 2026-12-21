@@ -45,8 +45,8 @@ export function render(ctx) {
       <button class="btn ghost" type="submit">Look up</button>
     </form>
   </div>
-  <div class="pad words mt-s" role="group" aria-label="Order">${SORTS.map(([k, label]) =>
-    `<button class="word" data-act="wsort" data-id="${k}" aria-pressed="${k === sort}">${label}</button>`).join('')}</div>
+  <div class="pad mt-s"><div class="words" role="group" aria-label="Order">${SORTS.map(([k, label]) =>
+    `<button class="word" data-act="wsort" data-id="${k}" aria-pressed="${k === sort}">${label}</button>`).join('')}</div></div>
   <div data-results>${results(ctx)}</div>`;
 }
 

@@ -64,10 +64,10 @@ export function render(ctx) {
     <div class="sub">${nBooks ? `${num(nBooks)} ${nBooks === 1 ? 'book' : 'books'} in your library` : 'An empty library, for now'}</div>
   </header>
 
-  <section class="pad mt"><div class="sc" style="font-size:15px;border-bottom:1px solid var(--ink);padding-bottom:4px">account</div>
+  <section class="pad mt"><div class="sc section-label">account</div>
     <div class="mt-s">${account}</div></section>
 
-  <section class="pad mt-l"><div class="sc" style="font-size:15px;border-bottom:1px solid var(--ink);padding-bottom:4px">daily target</div>
+  <section class="pad mt-l"><div class="sc section-label">daily target</div>
     <p class="hint mt-s">Your usual pages a day. Change single days in the calendar below: a long train journey, a holiday, a day off.</p>
     <div class="stepper mt-s">
       <button class="sbtn" data-act="target" data-id="-5" aria-label="Five fewer pages">−5</button>
@@ -86,13 +86,13 @@ export function render(ctx) {
     <div class="cal mt-s">${heads}${cells}</div></div>
   </section>
 
-  <section class="pad mt-l"><div class="sc" style="font-size:15px;border-bottom:1px solid var(--ink);padding-bottom:4px">week starts on</div>
+  <section class="pad mt-l"><div class="sc section-label">week starts on</div>
     <div class="words mt-s" role="group" aria-label="Week starts on">
       <button class="word" data-act="week-start" data-id="1" aria-pressed="${s.weekStartsOn === 1}">monday</button>
       <button class="word" data-act="week-start" data-id="0" aria-pressed="${s.weekStartsOn === 0}">sunday</button>
     </div></section>
 
-  <section class="pad mt-l"><div class="sc" style="font-size:15px;border-bottom:1px solid var(--ink);padding-bottom:4px">backup</div>
+  <section class="pad mt-l"><div class="sc section-label">backup</div>
     <p class="hint mt-s">A copy of your whole library as a file. It doesn't need the account.</p>
     <div class="links mt-s">
       <button class="link" data-act="export">Export a backup</button><span class="dot" aria-hidden="true">·</span>
@@ -101,7 +101,7 @@ export function render(ctx) {
     <input type="file" accept="application/json,.json" data-import-file hidden>
   </section>
 
-  <section class="pad mt-l"><div class="sc" style="font-size:15px;border-bottom:1px solid var(--ink);padding-bottom:4px">library</div>
+  <section class="pad mt-l"><div class="sc section-label">library</div>
     <div class="links mt-s">
       ${nBooks ? '' : '<button class="link" data-act="load-sample">Load sample books</button><span class="dot" aria-hidden="true">·</span>'}
       <button class="link danger small" data-act="clear-all">Remove everything</button>
